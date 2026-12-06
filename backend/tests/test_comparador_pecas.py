@@ -32,6 +32,12 @@ def client() -> TestClient:
     with pytest.MonkeyPatch.context() as patch:
         patch.setattr(ai_gateway_module, "settings", replace(ai_gateway_module.settings, AI_PROVIDER="local"))
         with TestClient(app) as test_client:
+            login = test_client.post(
+                "/api/v1/auth/login",
+                json={"email": "advogado@escritorio.com", "senha": "senhaSegura123"},
+            )
+            assert login.status_code == 200
+            test_client.headers.update({"Authorization": f"Bearer {login.json()['access_token']}"})
             yield test_client
 
 

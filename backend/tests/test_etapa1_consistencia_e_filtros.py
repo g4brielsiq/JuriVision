@@ -22,6 +22,16 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 def client() -> Iterator[TestClient]:
     init_db_and_seed()
     with TestClient(app) as test_client:
+        uid = uuid.uuid4().hex[:8]
+        email = f"etapa1-{uid}@example.com"
+        reg = test_client.post(
+            "/api/v1/auth/register",
+            json={"nome": "Tester Etapa1", "email": email, "senha": "SenhaTeste2026!"},
+        )
+        assert reg.status_code == 201, reg.text
+        login = test_client.post("/api/v1/auth/login", json={"email": email, "senha": "SenhaTeste2026!"})
+        assert login.status_code == 200, login.text
+        test_client.headers.update({"Authorization": f"Bearer {login.json()['access_token']}"})
         yield test_client
 
 

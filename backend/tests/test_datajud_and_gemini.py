@@ -17,9 +17,16 @@ from app.main import app
 from app.schemas.contracts import ContextoHistoricoSchema, InternalAnalyzeRequest
 
 
-@pytest.fixture
+@pytest.fixture(scope="module")
 def client():
-    return TestClient(app)
+    with TestClient(app) as test_client:
+        login = test_client.post(
+            "/api/v1/auth/login",
+            json={"email": "advogado@escritorio.com", "senha": "senhaSegura123"},
+        )
+        assert login.status_code == 200, login.text
+        test_client.headers.update({"Authorization": f"Bearer {login.json()['access_token']}"})
+        yield test_client
 
 
 # ==============================================================================

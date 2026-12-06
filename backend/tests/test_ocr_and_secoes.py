@@ -251,7 +251,12 @@ def test_extrator_pdf_escaneado_fallback_gemini_multimodal():
         ]
     }
 
-    custom_settings = replace(settings, GEMINI_API_KEY="test_key_gemini", AI_PROVIDER="gemini")
+    custom_settings = replace(
+        settings,
+        GEMINI_API_KEY="test_key_gemini",
+        AI_PROVIDER="gemini",
+        ALLOW_EXTERNAL_OCR_PII=True,
+    )
     with patch.object(gateway_mod, "settings", custom_settings):
         with patch("httpx.Client.post", return_value=mock_res):
             with patch.object(ExtratorDocumental, "_is_scanned_pdf", return_value=True):

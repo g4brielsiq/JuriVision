@@ -11,7 +11,7 @@ from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
-from app.core.security import build_processo_visibility_filter, get_optional_current_user
+from app.core.security import build_processo_visibility_filter, get_read_user
 from app.models.entities import Processo, Usuario
 from app.schemas.contracts import (
     DashboardMetricasResponse,
@@ -29,7 +29,7 @@ def obter_metricas_dashboard(
     tema: Optional[str] = Query(default=None, description="Filtra indicadores por assunto/matéria"),
     juiz: Optional[str] = Query(default=None, description="Filtra indicadores por magistrado(a)"),
     db: Session = Depends(get_db),
-    current_user: Optional[Usuario] = Depends(get_optional_current_user),
+    current_user: Optional[Usuario] = Depends(get_read_user),
 ) -> DashboardMetricasResponse:
     """
     Consolida em tempo real os indicadores globais de jurimetria a partir dos processos

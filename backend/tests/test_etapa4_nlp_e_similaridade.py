@@ -25,6 +25,19 @@ from app.routers.relatorios import _build_pdf_document
 def client() -> Iterator[TestClient]:
     init_db_and_seed()
     with TestClient(app) as test_client:
+        uid = uuid.uuid4().hex[:8]
+        email = f"etapa4-{uid}@example.com"
+        reg = test_client.post(
+            "/api/v1/auth/register",
+            json={"nome": "Tester Etapa4", "email": email, "senha": "SenhaTeste2026!"},
+        )
+        assert reg.status_code == 201, reg.text
+        login = test_client.post("/api/v1/auth/login", json={"email": email, "senha": "SenhaTeste2026!"})
+        assert login.status_code == 200, login.text
+        headers = {"Authorization": f"Bearer {login.json()['access_token']}"}
+        up = test_client.post("/api/v1/auth/plano/upgrade", json={"plano": "PRO"}, headers=headers)
+        assert up.status_code == 200, up.text
+        test_client.headers.update(headers)
         yield test_client
 
 

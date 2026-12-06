@@ -16,7 +16,7 @@ from fastapi.staticfiles import StaticFiles
 from sqlalchemy import inspect, text
 
 from app.core.config import settings
-from app.core.database import Base, SessionLocal, engine
+from app.core.database import Base, SessionLocal, check_db_connection, engine
 from app.core.saneamento_acervo import sanear_acervo
 from app.core.seed import seed_initial_data
 from app.routers import auth, dashboard, processos, relatorios
@@ -58,7 +58,8 @@ def init_db_and_seed(seed_demo: bool = False) -> None:
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    logger.info("Inicializando JuriVision API Core (%s)...", settings.APP_VERSION)
+    logger.info("Inicializando JuriVision API Core (%s, env=%s)...", settings.APP_VERSION, settings.APP_ENV)
+    settings.validate_runtime_security()
     init_db_and_seed(seed_demo=settings.SEED_DEMO_DATA)
     yield
     logger.info("Encerrando JuriVision API Core.")
@@ -72,17 +73,33 @@ app = FastAPI(
         "(Equipe Epsilon - UFAL). Implementa isolamento de IA via Port & Adapter (ADR-002) "
         "e barreira determinística local LGPD (RN-01)."
     ),
+    docs_url="/docs" if settings.ENABLE_SWAGGER_DOCS else None,
+    redoc_url="/redoc" if settings.ENABLE_SWAGGER_DOCS else None,
+    openapi_url="/openapi.json" if settings.ENABLE_SWAGGER_DOCS else None,
     lifespan=lifespan,
 )
 
-# Interoperabilidade entre Front-end (:5173) e Back-end (:8000) — RNF-03
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
+
+@app.middleware("http")
+async def add_security_headers(request: Request, call_next):
+    response = await call_next(request)
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("X-Frame-Options", "DENY")
+    response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+    response.headers.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+    return response
+
+
+# Interoperabilidade restrita por variável de ambiente (CORS_ALLOWED_ORIGINS / CORS_ALLOW_ORIGIN_REGEX)
+_cors_kwargs = {
+    "allow_origins": settings.cors_origins_list,
+    "allow_credentials": True,
+    "allow_methods": ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+    "allow_headers": ["Authorization", "Content-Type"],
+}
+if settings.CORS_ALLOW_ORIGIN_REGEX:
+    _cors_kwargs["allow_origin_regex"] = settings.CORS_ALLOW_ORIGIN_REGEX
+app.add_middleware(CORSMiddleware, **_cors_kwargs)
 
 # Registro dos Routers Oficiais (Seção 8 de ARCHITECTURE.md)
 app.include_router(auth.router)
@@ -93,8 +110,8 @@ app.include_router(relatorios.router)
 
 @app.exception_handler(RequestValidationError)
 async def handle_request_validation(request: Request, exc: RequestValidationError):
-    if request.scope.get("endpoint") is auth.register_advogado:
-        # Os erros do Pydantic podem incluir a senha ou o corpo original.
+    if request.scope.get("endpoint") in (auth.register_advogado, auth.login_advogado, auth.acesso_rapido_demonstracao):
+        # Os erros do Pydantic podem incluir a senha, código de convite ou corpo original.
         errors = [
             {key: error[key] for key in ("loc", "msg", "type")}
             for error in exc.errors()
@@ -104,14 +121,21 @@ async def handle_request_validation(request: Request, exc: RequestValidationErro
 
 
 @app.get("/health", tags=["Healthcheck"])
-def health_check():
-    """Endpoint de verificação de integridade operacional e modo de provedor de IA."""
-    return {
+def health_check(db: bool = False):
+    """Endpoint de verificação de integridade operacional, aquecimento de banco (?db=1) e provedor de IA."""
+    payload = {
         "status": "ok",
         "service": "backend",
         "system": "JuriVision",
         "ai_provider_configured": settings.AI_PROVIDER,
     }
+    if db:
+        db_ok, dialect = check_db_connection()
+        payload["database"] = {"ok": db_ok, "dialect": dialect}
+        if not db_ok:
+            payload["status"] = "degraded"
+            return JSONResponse(status_code=503, content=payload)
+    return payload
 
 
 _DIST_DIR = Path(__file__).resolve().parents[2] / "frontend" / "dist"

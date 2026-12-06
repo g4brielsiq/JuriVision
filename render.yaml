@@ -4,8 +4,44 @@ services:
     runtime: docker
     dockerfilePath: ./Dockerfile
     plan: free
-    healthCheckPath: /health
+    healthCheckPath: /health?db=1
     envVars:
+      - key: APP_ENV
+        value: production
+      - key: REQUIRE_PERSISTENT_DB
+        value: "true"
+      - key: DATABASE_URL
+        sync: false
+      - key: JWT_SECRET_KEY
+        generateValue: true
+      - key: JWT_EXPIRATION_MINUTES
+        value: "240"
+      - key: DEMO_REQUIRE_AUTH_FOR_READ
+        value: "true"
+      - key: DEMO_INVITE_CODE
+        sync: false
+      - key: MAX_DEMO_GUEST_ACCOUNTS
+        value: "40"
+      - key: DEMO_ALLOW_PRO_TOGGLE
+        value: "true"
+      - key: PRO_HOURLY_AI_LIMIT
+        value: "25"
+      - key: ADMIN_EMAILS
+        value: apresentador@jurivision.demo
+      - key: CORS_ALLOWED_ORIGINS
+        sync: false
+      - key: ENABLE_SWAGGER_DOCS
+        value: "false"
+      - key: ALLOW_QUERY_TOKEN
+        value: "false"
+      - key: ALLOW_EXTERNAL_OCR_PII
+        value: "false"
+      - key: RATE_LIMIT_ENABLED
+        value: "true"
+      - key: MAX_PDF_SIZE_MB
+        value: "10"
+      - key: MAX_CSV_ROWS
+        value: "200"
       - key: SERVE_FRONTEND_STATIC
         value: "true"
       - key: AI_PROVIDER
@@ -16,21 +52,7 @@ services:
         value: "false"
       - key: GEMINI_API_KEY
         sync: false
-      - key: JWT_SECRET_KEY
-        generateValue: true
       - key: DATAJUD_API_KEY
         value: cDZHYzlZa0JadVREZDJCendQbXY6SkJlTzNjLV9TRENyQk1RdnFKZGRQdw==
-
-  - type: pserv
-    name: jurivision-ai-engine
-    runtime: docker
-    dockerContext: ./ai_engine
-    dockerfilePath: ./ai_engine/Dockerfile
-    plan: free
-    envVars:
-      - key: AI_ENGINE_PORT
-        value: "8001"
-      - key: AI_PROVIDER
-        value: auto
-      - key: GEMINI_API_KEY
-        sync: false
+      - key: DATAJUD_TIMEOUT_SECONDS
+        value: "8.0"

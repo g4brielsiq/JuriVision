@@ -9,7 +9,7 @@ from datetime import date, datetime, timezone
 import uuid
 from typing import List, Optional
 
-from sqlalchemy import Boolean, Date, DateTime, Float, ForeignKey, Integer, String, Text
+from sqlalchemy import Boolean, Date, DateTime, Float, ForeignKey, Index, Integer, String, Text, UniqueConstraint, text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.database import Base
@@ -32,7 +32,7 @@ class Usuario(Base):
     nome: Mapped[str] = mapped_column(String(150), nullable=False)
     email: Mapped[str] = mapped_column(String(150), unique=True, index=True, nullable=False)
     senha_hash: Mapped[str] = mapped_column(String(255), nullable=False)
-    numero_oab: Mapped[str] = mapped_column(String(50), unique=True, nullable=False)
+    numero_oab: Mapped[Optional[str]] = mapped_column(String(50), unique=True, nullable=True)
     plano: Mapped[str] = mapped_column(String(20), nullable=False, default="FREE")
     analises_realizadas: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     criado_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, nullable=False)
@@ -49,12 +49,22 @@ class Processo(Base):
     """
 
     __tablename__ = "processos"
+    __table_args__ = (
+        UniqueConstraint("usuario_id", "numero_processo", name="uq_processos_usuario_numero"),
+        Index(
+            "uq_processos_public_numero",
+            "numero_processo",
+            unique=True,
+            sqlite_where=text("usuario_id IS NULL"),
+            postgresql_where=text("usuario_id IS NULL"),
+        ),
+    )
 
     id_processo: Mapped[str] = mapped_column(String(64), primary_key=True)
     usuario_id: Mapped[Optional[str]] = mapped_column(
         String(64), ForeignKey("usuarios.id", ondelete="SET NULL"), nullable=True
     )
-    numero_processo: Mapped[str] = mapped_column(String(80), unique=True, index=True, nullable=False)
+    numero_processo: Mapped[str] = mapped_column(String(80), index=True, nullable=False)
     arquivo_nome: Mapped[str] = mapped_column(String(255), nullable=False)
     origem_ingestao: Mapped[str] = mapped_column(String(20), nullable=False, default="PDF")
     status: Mapped[str] = mapped_column(String(40), nullable=False, default="PROCESSADO")

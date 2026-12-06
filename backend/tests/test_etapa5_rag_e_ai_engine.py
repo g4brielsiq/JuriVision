@@ -44,6 +44,12 @@ from app.schemas.contracts import (  # noqa: E402
 def client() -> TestClient:
     init_db_and_seed()
     with TestClient(app) as test_client:
+        login = test_client.post(
+            "/api/v1/auth/login",
+            json={"email": "advogado@escritorio.com", "senha": "senhaSegura123"},
+        )
+        assert login.status_code == 200, login.text
+        test_client.headers.update({"Authorization": f"Bearer {login.json()['access_token']}"})
         yield test_client
 
 

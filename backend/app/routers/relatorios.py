@@ -11,7 +11,7 @@ from fastapi import APIRouter, Depends, HTTPException, Response, status
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
-from app.core.security import can_read_processo, get_optional_current_user
+from app.core.security import can_read_processo, get_read_user
 from app.models.entities import Processo, Usuario
 
 router = APIRouter(prefix="/api/v1/relatorios", tags=["Relatórios Estratégicos PDF (RF-09)"])
@@ -106,7 +106,7 @@ def _build_pdf_document(lines: list[str]) -> bytes:
 def exportar_relatorio_processo_pdf(
     id_processo: str,
     db: Session = Depends(get_db),
-    current_user: Optional[Usuario] = Depends(get_optional_current_user),
+    current_user: Optional[Usuario] = Depends(get_read_user),
 ) -> Response:
     """
     Gera e exporta o relatório estratégico consolidado em formato PDF (RF-09 / UC-08 / CT-09).

@@ -217,9 +217,15 @@ def test_upload_pdf_retorna_caracteristicas_e_campos_nao_identificados():
         ]
     )
     with TestClient(app) as client:
+        login = client.post(
+            "/api/v1/auth/login",
+            json={"email": "advogado@escritorio.com", "senha": "senhaSegura123"},
+        )
+        assert login.status_code == 200
         resp = client.post(
             "/api/v1/processos/upload-pdf",
             files={"file": ("nlp_teste.pdf", io.BytesIO(pdf), "application/pdf")},
+            headers={"Authorization": f"Bearer {login.json()['access_token']}"},
         )
     assert resp.status_code == 200, resp.text
     meta = resp.json()["metadados_extraidos"]

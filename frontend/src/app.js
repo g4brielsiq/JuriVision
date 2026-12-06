@@ -16,6 +16,7 @@ import {
     checkApiHealth,
     compararPecas,
     consultarProcessoDatajud,
+    demoAccess,
     excluirProcesso,
     fetchDashboardMetricas,
     fetchFiltrosProcessos,
@@ -25,7 +26,6 @@ import {
     fetchUsuarioAtual,
     getApiBaseUrl,
     getAuthHeader,
-    getRelatorioPdfUrl,
     loginAdvogado,
     logoutAdvogado,
     registerAdvogado,
@@ -89,6 +89,13 @@ const DEFAULT_FREE_PLAN = {
 };
 
 let abrirContaModal = null;
+
+function solicitarLoginSeNecessario(mensagem = "Entre na conta ou informe o código da reunião para continuar.") {
+    showToast(mensagem);
+    if (!document.querySelector("dialog[open]")) {
+        abrirContaModal?.(false);
+    }
+}
 
 const state = {
     viewMode: "landing", // "landing" | "workspace"
@@ -341,8 +348,11 @@ async function carregarDashboard() {
         metricas = await fetchDashboardMetricas({ tema, juiz });
         state.apiOnline = true;
         apiLoaded = true;
-    } catch {
-        // Servidor indisponível: exibe métricas zeradas reais
+    } catch (err) {
+        if (err && err.status === 401) {
+            state.apiOnline = true;
+            solicitarLoginSeNecessario("Entre com sua conta ou código da reunião para visualizar a jurimetria.");
+        }
     }
 
     state.lastDashboardMetricas = metricas;
@@ -1074,17 +1084,17 @@ function renderizarChipsFiltrosAtivos() {
     const chips = [];
     if (busca) {
         chips.push(
-            `<button type="button" class="filter-chip" data-clear-field="filtro-busca">Termo: "${busca}" ×</button>`
+            `<button type="button" class="filter-chip" data-clear-field="filtro-busca">Termo: "${escapeHtml(busca)}" ×</button>`
         );
     }
     if (tema) {
         chips.push(
-            `<button type="button" class="filter-chip" data-clear-field="filtro-tema">Assunto: ${tema} ×</button>`
+            `<button type="button" class="filter-chip" data-clear-field="filtro-tema">Assunto: ${escapeHtml(tema)} ×</button>`
         );
     }
     if (juiz) {
         chips.push(
-            `<button type="button" class="filter-chip" data-clear-field="filtro-juiz">Magistrado(a): ${juiz} ×</button>`
+            `<button type="button" class="filter-chip" data-clear-field="filtro-juiz">Magistrado(a): ${escapeHtml(juiz)} ×</button>`
         );
     }
     if (colecao === "salvos") {
@@ -1184,8 +1194,14 @@ export async function carregarBaseConhecimento(novaPagina = null) {
             apiLoaded = true;
             state.apiOnline = true;
             state.lastApiLoaded = true;
-        } catch {
-            state.lastApiLoaded = false;
+        } catch (err) {
+            if (err && err.status === 401) {
+                state.apiOnline = true;
+                state.lastApiLoaded = true;
+                solicitarLoginSeNecessario("Entre com sua conta ou digite o código da reunião para acessar o acervo.");
+            } else {
+                state.lastApiLoaded = false;
+            }
         } finally {
             cardsContainer?.classList.remove("is-refreshing");
         }
@@ -1633,7 +1649,9 @@ export async function processarArquivoPdf(file) {
         carregarDashboard();
     } catch (err) {
         exibirErroUpload(err.message || "Não foi possível ler o arquivo PDF enviado.");
-        if (err && (err.status === 402 || String(err.message || "").includes("LimitePlanoFree"))) {
+        if (err && err.status === 401) {
+            solicitarLoginSeNecessario("Faça login ou use o código da reunião para analisar petições em PDF.");
+        } else if (err && (err.status === 402 || String(err.message || "").includes("LimitePlanoFree"))) {
             abrirModalUpgrade(err.message);
         }
     }
@@ -1671,7 +1689,9 @@ export async function processarArquivoCsv(file) {
         carregarDashboard();
     } catch (err) {
         exibirErroUpload(err.message || "Não foi possível importar a planilha CSV.");
-        if (err && (err.status === 402 || String(err.message || "").includes("RecursoExclusivoPro"))) {
+        if (err && err.status === 401) {
+            solicitarLoginSeNecessario("Faça login ou use o código da reunião para importar planilhas CSV.");
+        } else if (err && (err.status === 402 || String(err.message || "").includes("RecursoExclusivoPro"))) {
             abrirModalUpgrade(err.message);
         }
     }
@@ -1764,9 +1784,8 @@ export async function exportarRelatorioPdfProcesso(idProcesso = null) {
         window.setTimeout(() => URL.revokeObjectURL(blobUrl), 1500);
         showToast(`Relatório PDF (${targetId}) baixado.`);
     } catch (err) {
-        const fallbackUrl = getRelatorioPdfUrl(targetId);
-        if (err instanceof TypeError) {
-            window.open(fallbackUrl, "_blank", "noopener,noreferrer");
+        if (err && err.status === 401) {
+            solicitarLoginSeNecessario("Entre na conta para exportar relatórios em PDF.");
             return;
         }
         showToast(err.message || "Não foi possível baixar o relatório em PDF.");
@@ -1849,6 +1868,10 @@ async function dispararConsultaDataJud() {
                 : data.mensagem || "Consulta ao DataJud concluída sem dados do CNJ.",
         );
     } catch (err) {
+        if (err && err.status === 401) {
+            solicitarLoginSeNecessario("Entre com sua conta ou código da reunião para consultar o DataJud.");
+            return;
+        }
         showToast(`Consulta ao DataJud: ${err.message}`);
     }
 }
@@ -1873,6 +1896,10 @@ async function dispararSincronizacaoDataJud() {
         showToast(res.mensagem || "Base histórica atualizada com lote do DataJud (CNJ).");
         announceStatus(res.mensagem || "Sincronização do DataJud concluída.");
     } catch (err) {
+        if (err && err.status === 401) {
+            solicitarLoginSeNecessario("Entre como apresentador/administrador para sincronizar o DataJud.");
+            return;
+        }
         showToast(`Sincronização DataJud: ${err.message}`);
     } finally {
         if (btnSync) btnSync.disabled = false;
@@ -2233,8 +2260,13 @@ function configurarModais() {
     const registerForm = document.getElementById("register-form");
     const registerFeedback = document.getElementById("register-feedback");
     const registerSubmit = registerForm.querySelector('[type="submit"]');
+    const demoAccessForm = document.getElementById("demo-access-form");
+    const demoInviteCode = document.getElementById("demo-invite-code");
+    const demoAccessFeedback = document.getElementById("demo-access-feedback");
+    const demoAccessSubmit = demoAccessForm?.querySelector('[type="submit"]');
 
     function mostrarFeedback(elemento, mensagem, erro = false) {
+        if (!elemento) return;
         elemento.dataset.error = String(erro);
         elemento.textContent = mensagem;
     }
@@ -2248,6 +2280,7 @@ function configurarModais() {
             title.textContent = "Sua conta";
             loginForm.hidden = true;
             registerForm.hidden = true;
+            if (demoAccessForm) demoAccessForm.hidden = true;
 
             const sName = document.getElementById("session-user-name");
             const sOab = document.getElementById("session-user-oab");
@@ -2257,7 +2290,7 @@ function configurarModais() {
             const limit = Number(state.planStatus?.limite_analises_free ?? 3);
 
             if (sName) sName.textContent = state.currentUser.nome || "Advogado(a)";
-            if (sOab) sOab.textContent = state.currentUser.oab ? `OAB ${state.currentUser.oab}` : "";
+            if (sOab) sOab.textContent = state.currentUser.oab ? `OAB ${state.currentUser.oab}` : "Convidado / Sem OAB";
             if (sPlan) {
                 sPlan.textContent = isPro
                     ? "Plano ativo: JuriVision PRO"
@@ -2269,9 +2302,10 @@ function configurarModais() {
             return;
         }
 
-        title.textContent = cadastro ? "Cadastro de advogado" : "Entrar na conta";
+        title.textContent = cadastro ? "Cadastro de participante" : "Entrar na conta";
         loginForm.hidden = cadastro;
         registerForm.hidden = !cadastro;
+        if (demoAccessForm) demoAccessForm.hidden = cadastro;
         if (!accountDialog.open) accountDialog.showModal();
         (cadastro ? registerForm.elements.nome : loginEmail).focus();
     }
@@ -2349,6 +2383,41 @@ function configurarModais() {
             mostrarFeedback(loginFeedback, err.message || "Não foi possível autenticar com as credenciais informadas.", true);
         } finally {
             loginSubmit.disabled = false;
+        }
+    });
+
+    demoAccessForm?.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        if (demoAccessSubmit?.disabled) return;
+        const codigo = demoInviteCode?.value.trim() || "";
+        if (!codigo) {
+            mostrarFeedback(demoAccessFeedback, "Informe o código da reunião.", true);
+            demoInviteCode?.focus();
+            return;
+        }
+        if (demoAccessSubmit) demoAccessSubmit.disabled = true;
+        mostrarFeedback(demoAccessFeedback, "Validando código da demonstração…");
+
+        try {
+            const res = await demoAccess(codigo);
+            state.currentUser = {
+                ...res.usuario,
+                authenticated: true,
+                token: res.access_token,
+            };
+            state.savedDecisions = loadSavedIds(res.usuario.id);
+            updateSavedCounterUI();
+            atualizarPerfilSidebar(res.usuario);
+            if (demoInviteCode) demoInviteCode.value = "";
+            mostrarFeedback(demoAccessFeedback, "");
+            showToast(`Acesso convidado PRO liberado: ${res.usuario.nome}.`);
+            if (accountDialog.open) accountDialog.close();
+            await carregarStatusPlano();
+            mostrarWorkspace(state.selectedLandingGoal || "historico");
+        } catch (err) {
+            mostrarFeedback(demoAccessFeedback, err.message || "Código inválido para acesso rápido.", true);
+        } finally {
+            if (demoAccessSubmit) demoAccessSubmit.disabled = false;
         }
     });
 
@@ -2643,6 +2712,9 @@ function setupComparadorInteractions() {
             feedback.textContent = "Comparação concluída.";
         } catch (err) {
             console.error("Erro na comparação:", err);
+            if (err && err.status === 401) {
+                solicitarLoginSeNecessario("Entre com sua conta ou use o código da reunião para comparar peças.");
+            }
             feedback.textContent = err instanceof TypeError
                 ? "Não foi possível conectar à API. Verifique a conexão e tente novamente."
                 : err.message || "Erro ao processar as peças.";
@@ -3136,6 +3208,10 @@ async function initApp() {
             ]);
             showToast("Julgado excluído do acervo.");
         } catch (err) {
+            if (err && err.status === 401) {
+                solicitarLoginSeNecessario("Entre na sua conta para excluir julgados.");
+                return;
+            }
             showToast(err.message || "Não foi possível excluir o julgado.");
         } finally {
             if (btnExcluir) btnExcluir.disabled = false;

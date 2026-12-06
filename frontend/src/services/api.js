@@ -86,6 +86,20 @@ export async function checkApiHealth() {
     return res.json();
 }
 
+function buildHttpError(res, data, fallbackMsg) {
+    let msg = (typeof data?.detail === "string" && data.detail) || fallbackMsg;
+    if (res.status === 401) {
+        msg = (typeof data?.detail === "string" && data.detail) || "Faça login ou informe o código da reunião para continuar.";
+    } else if (res.status === 403) {
+        msg = (typeof data?.detail === "string" && data.detail) || "Ação não permitida para este perfil ou registro.";
+    } else if (res.status === 429) {
+        msg = (typeof data?.detail === "string" && data.detail) || "Muitas requisições em sequência. Aguarde alguns segundos.";
+    }
+    const err = new Error(msg);
+    err.status = res.status;
+    return err;
+}
+
 export async function loginAdvogado(email, senha) {
     const res = await fetch(`${getApiBaseUrl()}/api/v1/auth/login`, {
         method: "POST",
@@ -94,7 +108,26 @@ export async function loginAdvogado(email, senha) {
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
-        throw new Error(data.detail || "Falha na autenticação. Verifique suas credenciais.");
+        throw buildHttpError(res, data, "Falha na autenticação. Verifique suas credenciais.");
+    }
+    if (data.access_token && typeof window !== "undefined") {
+        localStorage.setItem("jurivision_token", data.access_token);
+    }
+    return data;
+}
+
+export async function demoAccess(codigoConvite, nome = "") {
+    const res = await fetch(`${getApiBaseUrl()}/api/v1/auth/demo-access`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+            codigo_convite: codigoConvite,
+            nome: nome ? nome.trim() : null,
+        }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+        throw buildHttpError(res, data, "Código de reunião inválido ou limite de convidados atingido.");
     }
     if (data.access_token && typeof window !== "undefined") {
         localStorage.setItem("jurivision_token", data.access_token);
@@ -103,17 +136,25 @@ export async function loginAdvogado(email, senha) {
 }
 
 export async function registerAdvogado(payload) {
+    const body = { ...payload };
+    if (typeof body.numero_oab === "string" && !body.numero_oab.trim()) {
+        body.numero_oab = null;
+    }
+    if (typeof body.codigo_convite === "string" && !body.codigo_convite.trim()) {
+        body.codigo_convite = null;
+    }
     const res = await fetch(`${getApiBaseUrl()}/api/v1/auth/register`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
+        body: JSON.stringify(body),
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
         const mensagens = {
             nome: "Informe um nome entre 2 e 150 caracteres.",
             email: "Informe um e-mail válido de até 150 caracteres.",
-            numero_oab: "Informe a OAB no formato número/UF, como 54321/AL.",
+            numero_oab: "Informe a OAB no formato número/UF, como 54321/AL, ou deixe em branco se estudante/estagiário.",
+            codigo_convite: "Informe o código de convite da demonstração.",
             senha: "Informe uma senha entre 8 e 128 caracteres.",
         };
         const detail = data.detail;
@@ -121,8 +162,10 @@ export async function registerAdvogado(payload) {
             ? [...new Set(detail.map((error) => error.loc?.[1]))]
             : [];
         const validacao = campos.map((campo) => mensagens[campo]).filter(Boolean).join(" ");
-        throw new Error(
-            (typeof detail === "string" && detail) || validacao || "Não foi possível criar a conta. Tente novamente.",
+        throw buildHttpError(
+            res,
+            { detail: (typeof detail === "string" && detail) || validacao },
+            "Não foi possível criar a conta. Tente novamente.",
         );
     }
     return data;
@@ -156,7 +199,10 @@ export async function fetchDashboardMetricas({ tema = "", juiz = "" } = {}) {
     const res = await fetch(url, {
         headers: { ...getAuthHeader() },
     });
-    if (!res.ok) throw new Error(`Erro ao carregar métricas: HTTP ${res.status}`);
+    if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        throw buildHttpError(res, data, `Erro ao carregar métricas: HTTP ${res.status}`);
+    }
     return res.json();
 }
 
@@ -170,9 +216,7 @@ export async function uploadProcessoPdf(file) {
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
-        const err = new Error(data.detail || `Erro no processamento do PDF (HTTP ${res.status}).`);
-        err.status = res.status;
-        throw err;
+        throw buildHttpError(res, data, `Erro no processamento do PDF (HTTP ${res.status}).`);
     }
     return data;
 }
@@ -187,9 +231,7 @@ export async function uploadProcessosCsv(file) {
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
-        const err = new Error(data.detail || `Erro na importação da planilha CSV (HTTP ${res.status}).`);
-        err.status = res.status;
-        throw err;
+        throw buildHttpError(res, data, `Erro na importação da planilha CSV (HTTP ${res.status}).`);
     }
     return data;
 }
@@ -199,7 +241,8 @@ export async function fetchStatusPlano() {
         headers: { ...getAuthHeader() },
     });
     if (!res.ok) {
-        throw new Error(`Erro ao consultar plano (HTTP ${res.status}).`);
+        const data = await res.json().catch(() => ({}));
+        throw buildHttpError(res, data, `Erro ao consultar plano (HTTP ${res.status}).`);
     }
     return res.json();
 }
@@ -212,9 +255,7 @@ export async function atualizarPlanoAssinatura(plano = "PRO") {
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
-        const err = new Error(data.detail || `Não foi possível atualizar o plano (HTTP ${res.status}).`);
-        err.status = res.status;
-        throw err;
+        throw buildHttpError(res, data, `Não foi possível atualizar o plano (HTTP ${res.status}).`);
     }
     return data;
 }
@@ -244,7 +285,10 @@ export async function fetchProcessos({
     const res = await fetch(`${getApiBaseUrl()}/api/v1/processos?${params.toString()}`, {
         headers: { ...getAuthHeader() },
     });
-    if (!res.ok) throw new Error(`Erro ao consultar processos: HTTP ${res.status}`);
+    if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        throw buildHttpError(res, data, `Erro ao consultar processos: HTTP ${res.status}`);
+    }
     return res.json();
 }
 
@@ -253,7 +297,10 @@ export async function fetchProcessosSimilares(idProcesso, limite = 5) {
         `${getApiBaseUrl()}/api/v1/processos/${encodeURIComponent(idProcesso)}/similares?limite=${limite}`,
         { headers: { ...getAuthHeader() } },
     );
-    if (!res.ok) throw new Error(`Erro ao buscar precedentes similares (HTTP ${res.status}).`);
+    if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        throw buildHttpError(res, data, `Erro ao buscar precedentes similares (HTTP ${res.status}).`);
+    }
     return res.json();
 }
 
@@ -261,7 +308,10 @@ export async function fetchFiltrosProcessos() {
     const res = await fetch(`${getApiBaseUrl()}/api/v1/processos/filtros`, {
         headers: { ...getAuthHeader() },
     });
-    if (!res.ok) throw new Error(`Erro ao carregar filtros: HTTP ${res.status}`);
+    if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        throw buildHttpError(res, data, `Erro ao carregar filtros: HTTP ${res.status}`);
+    }
     return res.json();
 }
 
@@ -271,10 +321,13 @@ export async function excluirProcesso(idProcesso) {
         headers: { ...getAuthHeader() },
     });
     if (res.status === 404) {
-        throw new Error(`Processo ${idProcesso} não encontrado.`);
+        const err = new Error(`Processo ${idProcesso} não encontrado.`);
+        err.status = 404;
+        throw err;
     }
     if (!res.ok) {
-        throw new Error(`Não foi possível excluir o julgado (HTTP ${res.status}).`);
+        const data = await res.json().catch(() => ({}));
+        throw buildHttpError(res, data, `Não foi possível excluir o julgado (HTTP ${res.status}).`);
     }
     return true;
 }
@@ -285,7 +338,7 @@ export async function fetchProcessoDetalhes(idProcesso) {
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
-        throw new Error(data.detail || `Processo ${idProcesso} não encontrado.`);
+        throw buildHttpError(res, data, `Processo ${idProcesso} não encontrado.`);
     }
     return data;
 }
@@ -300,7 +353,10 @@ export async function salvarProcesso(payload, idProcesso) {
     if (res.status === 409) throw new Error("Já existe uma decisão com esse número CNJ.");
     if (res.status === 404) throw new Error("A decisão não está mais disponível para edição.");
     if (res.status === 422) throw new Error("Revise os campos e o formato do número CNJ.");
-    if (!res.ok) throw new Error("Não foi possível salvar a decisão. Tente novamente.");
+    if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        throw buildHttpError(res, data, "Não foi possível salvar a decisão. Tente novamente.");
+    }
     return res.json();
 }
 
@@ -311,19 +367,15 @@ export async function preverAnonimizacao(payload, signal) {
         body: JSON.stringify(payload),
         signal,
     });
-    if (!res.ok) throw new Error("Não foi possível atualizar a prévia.");
+    if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        throw buildHttpError(res, data, "Não foi possível atualizar a prévia.");
+    }
     return res.json();
 }
 
 export function getRelatorioPdfUrl(idProcesso) {
-    const base = `${getApiBaseUrl()}/api/v1/relatorios/processo/${encodeURIComponent(idProcesso)}/pdf`;
-    if (typeof window !== "undefined") {
-        const token = localStorage.getItem("jurivision_token") || sessionStorage.getItem("jurivision_token");
-        if (token) {
-            return `${base}?token=${encodeURIComponent(token)}`;
-        }
-    }
-    return base;
+    return `${getApiBaseUrl()}/api/v1/relatorios/processo/${encodeURIComponent(idProcesso)}/pdf`;
 }
 
 export async function consultarProcessoDatajud(numeroProcesso) {
@@ -332,7 +384,7 @@ export async function consultarProcessoDatajud(numeroProcesso) {
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
-        throw new Error(data.detail || `Erro ao consultar metadados no DataJud (HTTP ${res.status}).`);
+        throw buildHttpError(res, data, `Erro ao consultar metadados no DataJud (HTTP ${res.status}).`);
     }
     return data;
 }
@@ -349,7 +401,7 @@ export async function sincronizarLoteDatajud({ tribunal = "TJAL", tema = "", lim
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
-        throw new Error(data.detail || `Erro ao sincronizar lote DataJud (HTTP ${res.status}).`);
+        throw buildHttpError(res, data, `Erro ao sincronizar lote DataJud (HTTP ${res.status}).`);
     }
     return data;
 }
@@ -369,7 +421,7 @@ export async function compararPecas(fileInicial, fileContestacao) {
 
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
-        throw new Error(data.detail || `Erro HTTP ${res.status} ao confrontar peças processuais.`);
+        throw buildHttpError(res, data, `Erro HTTP ${res.status} ao confrontar peças processuais.`);
     }
     return data;
 }

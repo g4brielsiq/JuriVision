@@ -273,4 +273,5 @@ def test_etapa6_integracao_frontend_freemium_e_artefatos_cloud():
     assert "SERVE_FRONTEND_STATIC=true" in dockerfile
     assert "uvicorn app.main:app" in dockerfile
     assert "jurivision-api" in render_yaml
-    assert "jurivision-ai-engine" in render_yaml
+    assert "healthCheckPath: /health?db=1" in render_yaml
+    assert "REQUIRE_PERSISTENT_DB" in render_yaml

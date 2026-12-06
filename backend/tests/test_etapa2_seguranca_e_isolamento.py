@@ -149,22 +149,19 @@ def test_etapa2_isolamento_estrito_entre_advogados_distintos(client: TestClient)
         ).status_code == 200
         assert client.get(f"/api/v1/relatorios/processo/{proc_id}/pdf", headers=headers_a).status_code == 200
 
-        # Advogado B e visitante anônimo NÃO veem o processo privado de A
+        # Advogado B não vê nem altera; visitante anônimo não vê (404) e mutações exigem login (401)
         assert client.get("/api/v1/processos", params={"busca": cnj}, headers=headers_b).json()["total"] == 0
         assert client.get("/api/v1/processos", params={"busca": cnj}).json()["total"] == 0
 
-        for target_headers in (headers_b, {}):
-            assert client.get(f"/api/v1/processos/{proc_id}", headers=target_headers).status_code == 404
-            assert client.put(
-                f"/api/v1/processos/{proc_id}",
-                json=payload,
-                headers=target_headers,
-            ).status_code == 404
-            assert client.delete(f"/api/v1/processos/{proc_id}", headers=target_headers).status_code == 404
-            assert client.get(
-                f"/api/v1/relatorios/processo/{proc_id}/pdf",
-                headers=target_headers,
-            ).status_code == 404
+        assert client.get(f"/api/v1/processos/{proc_id}", headers=headers_b).status_code == 404
+        assert client.put(f"/api/v1/processos/{proc_id}", json=payload, headers=headers_b).status_code == 404
+        assert client.delete(f"/api/v1/processos/{proc_id}", headers=headers_b).status_code == 404
+        assert client.get(f"/api/v1/relatorios/processo/{proc_id}/pdf", headers=headers_b).status_code == 404
+
+        assert client.get(f"/api/v1/processos/{proc_id}").status_code == 404
+        assert client.put(f"/api/v1/processos/{proc_id}", json=payload).status_code == 401
+        assert client.delete(f"/api/v1/processos/{proc_id}").status_code == 401
+        assert client.get(f"/api/v1/relatorios/processo/{proc_id}/pdf").status_code == 404
     finally:
         _limpar_processos_e_usuarios(created_ids, [user_a["id"], user_b["id"]])
 
@@ -256,8 +253,8 @@ def test_etapa2_isolamento_upload_pdf_filtros_e_dashboard(client: TestClient):
         _limpar_processos_e_usuarios(created_ids, [user_a["id"], user_b["id"]])
 
 
-def test_etapa2_exportacao_pdf_privado_via_query_token(client: TestClient):
-    """Exportação de PDF aceita ?token=<jwt> para abertura em nova aba mantendo o isolamento."""
+def test_etapa2_exportacao_pdf_privado_apenas_via_bearer_header(client: TestClient):
+    """Exportação de PDF privado exige Authorization Bearer e rejeita ?token= na query string por padrão."""
     user_a, token_a = _registrar_e_logar(client, "PdfA")
     user_b, token_b = _registrar_e_logar(client, "PdfB")
     created_ids: list[str] = []
@@ -272,29 +269,42 @@ def test_etapa2_exportacao_pdf_privado_via_query_token(client: TestClient):
         proc_id = resp_create.json()["id_processo"]
         created_ids.append(proc_id)
 
-        pdf_ok = client.get(f"/api/v1/relatorios/processo/{proc_id}/pdf", params={"token": token_a})
+        pdf_ok = client.get(
+            f"/api/v1/relatorios/processo/{proc_id}/pdf",
+            headers={"Authorization": f"Bearer {token_a}"},
+        )
         assert pdf_ok.status_code == 200
         assert pdf_ok.content.startswith(b"%PDF-1.4")
 
-        assert client.get(f"/api/v1/relatorios/processo/{proc_id}/pdf", params={"token": token_b}).status_code == 404
-        assert client.get(f"/api/v1/relatorios/processo/{proc_id}/pdf", params={"token": "invalido"}).status_code == 401
+        assert (
+            client.get(
+                f"/api/v1/relatorios/processo/{proc_id}/pdf",
+                headers={"Authorization": f"Bearer {token_b}"},
+            ).status_code
+            == 404
+        )
+        # Query ?token= é ignorado por segurança (ALLOW_QUERY_TOKEN=false), não autenticando processo privado
+        assert client.get(f"/api/v1/relatorios/processo/{proc_id}/pdf", params={"token": token_a}).status_code == 404
     finally:
         _limpar_processos_e_usuarios(created_ids, [user_a["id"], user_b["id"]])
 
 
 def test_etapa2_integracao_frontend_sessao_e_logout():
-    """Front-end deve restaurar sessão via /auth/me, propagar ?token no PDF e expor logout."""
+    """Front-end deve restaurar sessão via /auth/me, não expor ?token= na URL e suportar demoAccess + logout."""
     api_js = (REPO_ROOT / "frontend" / "src" / "services" / "api.js").read_text(encoding="utf-8")
     app_js = (REPO_ROOT / "frontend" / "src" / "app.js").read_text(encoding="utf-8")
     index_html = (REPO_ROOT / "frontend" / "index.html").read_text(encoding="utf-8")
 
     assert "/api/v1/auth/me" in api_js
+    assert "/api/v1/auth/demo-access" in api_js
     assert "fetchUsuarioAtual" in api_js
+    assert "demoAccess" in api_js
     assert "logoutAdvogado" in api_js
-    assert "?token=" in api_js
+    assert "?token=" not in api_js
     assert "restaurarSessaoAutenticada" in app_js
     assert "logoutAdvogado" in app_js
     assert 'id="btn-logout-account"' in index_html
+    assert 'id="demo-access-form"' in index_html
 
 
 def test_etapa2_escrita_anonima_sem_seed_respeita_foreign_keys_ativas(monkeypatch):
@@ -358,7 +368,26 @@ def test_etapa2_escrita_anonima_sem_seed_respeita_foreign_keys_ativas(monkeypatc
             assert db.query(Usuario).count() == 0
 
         with TestClient(app) as anon_client:
-            manual = anon_client.post("/api/v1/processos", json=_payload_processo())
+            # Visitantes anônimos são bloqueados (401) em todas as rotas de escrita/upload
+            assert anon_client.post("/api/v1/processos", json=_payload_processo()).status_code == 401
+            assert (
+                anon_client.post(
+                    "/api/v1/processos/datajud/sincronizar",
+                    json={"tribunal": "TJAL", "limite": 1},
+                ).status_code
+                == 401
+            )
+
+            user_sem_seed, token_sem_seed = _registrar_e_logar(anon_client, "SemSeed")
+            headers_u = {"Authorization": f"Bearer {token_sem_seed}"}
+            assert (
+                anon_client.post(
+                    "/api/v1/auth/plano/upgrade", json={"plano": "PRO"}, headers=headers_u
+                ).status_code
+                == 200
+            )
+
+            manual = anon_client.post("/api/v1/processos", json=_payload_processo(), headers=headers_u)
             assert manual.status_code == 201, manual.text
             manual_id = manual.json()["id_processo"]
 
@@ -375,6 +404,7 @@ def test_etapa2_escrita_anonima_sem_seed_respeita_foreign_keys_ativas(monkeypatc
             pdf_resp = anon_client.post(
                 "/api/v1/processos/upload-pdf",
                 files={"file": ("peticao_anon.pdf", io.BytesIO(pdf_bytes), "application/pdf")},
+                headers=headers_u,
             )
             assert pdf_resp.status_code == 200, pdf_resp.text
             pdf_id = pdf_resp.json()["id_processo"]
@@ -387,34 +417,36 @@ def test_etapa2_escrita_anonima_sem_seed_respeita_foreign_keys_ativas(monkeypatc
             csv_resp = anon_client.post(
                 "/api/v1/processos/upload-csv",
                 files={"file": ("lote_anon.csv", io.BytesIO(csv_bytes), "text/csv")},
+                headers=headers_u,
             )
             assert csv_resp.status_code == 200, csv_resp.text
 
             sync_resp = anon_client.post(
                 "/api/v1/processos/datajud/sincronizar",
                 json={"tribunal": "TJAL", "limite": 1},
+                headers=headers_u,
             )
             assert sync_resp.status_code == 200, sync_resp.text
             assert sync_resp.json()["novos_inseridos"] == 1
 
-            list_resp = anon_client.get("/api/v1/processos")
+            list_resp = anon_client.get("/api/v1/processos", headers=headers_u)
             assert list_resp.status_code == 200
             assert list_resp.json()["total"] == 4
 
             with SessionLocal() as db:
                 for pid in (manual_id, pdf_id):
                     row = db.query(Processo).filter(Processo.id_processo == pid).first()
-                    assert row is not None and row.usuario_id is None
+                    assert row is not None and row.usuario_id == user_sem_seed["id"]
                 csv_row = db.query(Processo).filter(Processo.numero_processo == cnj_csv).first()
-                assert csv_row is not None and csv_row.usuario_id is None
+                assert csv_row is not None and csv_row.usuario_id == user_sem_seed["id"]
 
-            # Conta externa autenticada lê o processo público (usuario_id=None), mas não pode alterá-lo
+            # Conta externa autenticada não enxerga nem altera processos privados de outro usuário (404)
             _, token_ext = _registrar_e_logar(anon_client, "ExternoSemSeed")
             del_ext = anon_client.delete(
                 f"/api/v1/processos/{manual_id}",
                 headers={"Authorization": f"Bearer {token_ext}"},
             )
-            assert del_ext.status_code == 403
+            assert del_ext.status_code == 404
     finally:
         fk_engine.dispose()
         monkeypatch.setattr(db_mod, "engine", original_db_engine)

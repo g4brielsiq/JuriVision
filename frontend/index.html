@@ -1890,6 +1890,25 @@
             </button>
             <button type="button" id="btn-switch-to-register" class="btn btn-secondary">Criar conta</button>
         </form>
+        <form id="demo-access-form" class="modal-body">
+            <div class="field-group">
+                <label for="demo-invite-code" class="field-label">É convidado da demonstração? Digite o código da reunião</label>
+                <input
+                    id="demo-invite-code"
+                    name="codigo_convite"
+                    type="text"
+                    autocomplete="off"
+                    required
+                    maxlength="100"
+                    placeholder="Código de acesso da reunião"
+                    class="control-input"
+                >
+            </div>
+            <p id="demo-access-feedback" role="status" class="account-feedback"></p>
+            <button type="submit" id="btn-demo-access" class="btn btn-secondary">
+                Entrar como convidado (PRO)
+            </button>
+        </form>
         <form id="register-form" class="modal-body" method="post" hidden>
             <div class="field-group">
                 <label for="reg-nome" class="field-label">Nome completo</label>
@@ -1902,10 +1921,15 @@
                     required maxlength="150">
             </div>
             <div class="field-group">
-                <label for="reg-oab" class="field-label">Número da OAB</label>
+                <label for="reg-oab" class="field-label">Número da OAB (opcional)</label>
                 <input id="reg-oab" name="numero_oab" class="control-input" type="text" autocapitalize="characters"
-                    spellcheck="false" required maxlength="50" aria-describedby="reg-oab-help">
-                <small id="reg-oab-help" class="account-hint">Use o formato número/UF, como 54321/AL.</small>
+                    spellcheck="false" maxlength="50" aria-describedby="reg-oab-help">
+                <small id="reg-oab-help" class="account-hint">Opcional para estudantes e estagiários. Para advogados: número/UF, como 54321/AL.</small>
+            </div>
+            <div class="field-group">
+                <label for="reg-codigo-convite" class="field-label">Código de convite da demonstração</label>
+                <input id="reg-codigo-convite" name="codigo_convite" class="control-input" type="text"
+                    autocomplete="off" maxlength="100" placeholder="Código fornecido na reunião">
             </div>
             <div class="field-group">
                 <label for="reg-senha" class="field-label">Senha</label>

@@ -13,7 +13,8 @@ import re
 from typing import Optional
 import uuid
 
-from fastapi import APIRouter, Depends, File, HTTPException, Query, Response, UploadFile, status
+from fastapi import APIRouter, Depends, File, HTTPException, Query, Request, Response, UploadFile, status
+from fastapi.concurrency import run_in_threadpool
 from sqlalchemy import func, or_
 from sqlalchemy.orm import Session
 
@@ -27,13 +28,15 @@ from app.core.nlp_engine import (
     extract_court_and_judge,
     rank_similar_precedents,
 )
+from app.core.rate_limit import check_rate_limit, get_client_ip
 from app.core.security import (
-    PUBLIC_OWNER_ID,
     build_processo_visibility_filter,
     can_read_processo,
     ensure_can_modify_processo,
+    get_current_user_strict,
     get_effective_user_id,
-    get_optional_current_user,
+    get_read_user,
+    is_admin_user,
 )
 from app.models.entities import AnalisePreditiva, LogAuditoriaLGPD, Processo, Usuario
 from app.schemas.comparacao import ResultadoComparacaoPecas
@@ -72,9 +75,21 @@ REQUIRED_CSV_COLUMNS = {
     "data_julgamento",
 }
 
-MAX_PDF_SIZE_BYTES = 15 * 1024 * 1024  # 15 MB (RN-04 / SEC-05)
+MAX_PDF_SIZE_BYTES = 15 * 1024 * 1024  # 15 MB padrão (sobrescrito dinamicamente por MAX_PDF_SIZE_MB)
 MAX_CSV_SIZE_BYTES = 10 * 1024 * 1024  # 10 MB (RN-04 / SEC-05)
 MIN_JULGADOS_POR_TEMA = 5
+
+
+def _max_pdf_size_bytes() -> int:
+    return max(1, settings.MAX_PDF_SIZE_MB) * 1024 * 1024
+
+
+def _enforce_ai_rate_limit(request: Request, current_user: Usuario, bucket_prefix: str) -> None:
+    """Rate limit compatível com NAT: limite principal por usuario_id e teto folgado por IP."""
+    client_ip = get_client_ip(request)
+    check_rate_limit(f"{bucket_prefix}_user_min", current_user.id, max_requests=6, window_seconds=60)
+    check_rate_limit("ai_user_hour", current_user.id, max_requests=settings.PRO_HOURLY_AI_LIMIT, window_seconds=3600)
+    check_rate_limit(f"{bucket_prefix}_ip_min", client_ip, max_requests=60, window_seconds=60)
 
 
 def _compute_historical_context(
@@ -105,27 +120,29 @@ def _compute_historical_context(
 
 @router.post("/upload-pdf", response_model=ProcessoUploadResponse, status_code=status.HTTP_200_OK)
 async def upload_processo_pdf(
+    request: Request,
     file: UploadFile = File(...),
     db: Session = Depends(get_db),
-    current_user: Optional[Usuario] = Depends(get_optional_current_user),
+    current_user: Usuario = Depends(get_current_user_strict),
 ) -> ProcessoUploadResponse:
     """
     Recebe uma petição inicial em PDF (RF-02), valida sua integridade binária (RN-04),
     aplica controle de cotas Freemium (FREE vs PRO), aciona o pipeline isolado de IA com
     barreira LGPD obrigatória (RF-04, RF-05, RF-06) e persiste o processo higienizado (ADR-003).
     """
-    if current_user is not None:
-        plano_atual = (current_user.plano or "FREE").upper()
-        usadas = int(current_user.analises_realizadas or 0)
-        if plano_atual == "FREE" and usadas >= settings.FREE_PLAN_PDF_LIMIT:
-            raise HTTPException(
-                status_code=status.HTTP_402_PAYMENT_REQUIRED,
-                detail=(
-                    f"LimitePlanoFree: Você atingiu o limite gratuito de {settings.FREE_PLAN_PDF_LIMIT} "
-                    "análises de petições em PDF no plano FREE. Faça upgrade para o plano JuriVision PRO "
-                    "para análises ilimitadas."
-                ),
-            )
+    _enforce_ai_rate_limit(request, current_user, "upload_pdf")
+
+    plano_atual = (current_user.plano or "FREE").upper()
+    usadas = int(current_user.analises_realizadas or 0)
+    if plano_atual == "FREE" and usadas >= settings.FREE_PLAN_PDF_LIMIT:
+        raise HTTPException(
+            status_code=status.HTTP_402_PAYMENT_REQUIRED,
+            detail=(
+                f"LimitePlanoFree: Você atingiu o limite gratuito de {settings.FREE_PLAN_PDF_LIMIT} "
+                "análises de petições em PDF no plano FREE. Faça upgrade para o plano JuriVision PRO "
+                "para análises ilimitadas."
+            ),
+        )
 
     filename = file.filename or "peticao_inicial.pdf"
     if not filename.lower().endswith(".pdf"):
@@ -135,13 +152,17 @@ async def upload_processo_pdf(
         )
 
     file_bytes = await file.read()
-    if len(file_bytes) > MAX_PDF_SIZE_BYTES:
+    max_pdf_bytes = _max_pdf_size_bytes()
+    if len(file_bytes) > max_pdf_bytes:
         raise HTTPException(
             status_code=status.HTTP_413_CONTENT_TOO_LARGE,
-            detail="ErroProcessamento (RN-04 / SEC-05): Arquivo excede o limite máximo permitido de 15MB.",
+            detail=(
+                f"ErroProcessamento (RN-04 / SEC-05): Arquivo excede o limite máximo permitido de "
+                f"{settings.MAX_PDF_SIZE_MB}MB."
+            ),
         )
     try:
-        raw_text = ExtratorDocumental.extract_text_from_pdf_bytes(file_bytes)
+        raw_text = await run_in_threadpool(ExtratorDocumental.extract_text_from_pdf_bytes, file_bytes)
     except ValueError as exc:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
@@ -149,12 +170,13 @@ async def upload_processo_pdf(
         ) from exc
 
     contexto = _compute_historical_context(db, raw_text, current_user=current_user)
-    ai_result = ai_gateway.analyze_document(
+    ai_result = await run_in_threadpool(
+        ai_gateway.analyze_document,
         InternalAnalyzeRequest(
             arquivo_nome=filename,
             texto_bruto=raw_text,
             contexto_historico=contexto,
-        )
+        ),
     )
 
     meta = ai_result.metadados_extraidos
@@ -162,14 +184,13 @@ async def upload_processo_pdf(
     lgpd = ai_result.auditoria_lgpd
     owner_id = get_effective_user_id(current_user)
 
-    # Verifica se já existe processo com o mesmo número CNJ para operação idempotente e respeita isolamento
-    existing = db.query(Processo).filter(Processo.numero_processo == meta.numero_processo).first()
+    # Verifica apenas nos processos do próprio usuário para manter isolamento e evitar sobrescrita do acervo curado
+    existing = (
+        db.query(Processo)
+        .filter(Processo.usuario_id == owner_id, Processo.numero_processo == meta.numero_processo)
+        .first()
+    )
     if existing:
-        if existing.usuario_id not in (None, PUBLIC_OWNER_ID, owner_id):
-            raise HTTPException(
-                status_code=status.HTTP_409_CONFLICT,
-                detail="Já existe um processo privado registrado com este número CNJ por outro usuário.",
-            )
         proc_id = existing.id_processo
         existing.arquivo_nome = filename
         existing.status = "PROCESSADO"
@@ -247,16 +268,19 @@ async def upload_processo_pdf(
 
 @router.post("/upload-csv", response_model=CSVUploadResponse, status_code=status.HTTP_200_OK)
 async def upload_processos_csv(
+    request: Request,
     file: UploadFile = File(...),
     db: Session = Depends(get_db),
-    current_user: Optional[Usuario] = Depends(get_optional_current_user),
+    current_user: Usuario = Depends(get_current_user_strict),
 ) -> CSVUploadResponse:
     """
     Importa em lote registros estruturados via planilha CSV (RF-03),
     aplicando higienização determinística local LGPD em 100% das linhas antes da persistência (RF-04 / RN-01).
-    Recurso exclusivo do plano PRO quando autenticado.
+    Recurso exclusivo do plano PRO.
     """
-    if current_user is not None and (current_user.plano or "FREE").upper() == "FREE":
+    _enforce_ai_rate_limit(request, current_user, "upload_csv")
+
+    if (current_user.plano or "FREE").upper() == "FREE":
         raise HTTPException(
             status_code=status.HTTP_402_PAYMENT_REQUIRED,
             detail=(
@@ -312,6 +336,11 @@ async def upload_processos_csv(
 
     for row in reader:
         lidos += 1
+        if lidos > settings.MAX_CSV_ROWS:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail=f"ErroProcessamento (RN-04): Limite máximo de {settings.MAX_CSV_ROWS} registros por CSV excedido.",
+            )
         norm_row = {k.strip().lower(): (v or "").strip() for k, v in row.items() if k}
         num_proc = norm_row.get("numero_processo")
         if not num_proc:
@@ -355,13 +384,12 @@ async def upload_processos_csv(
         else:
             prob = pred_ctx["taxa_favoravel_juiz"]
 
-        existing = db.query(Processo).filter(Processo.numero_processo == num_proc).first()
+        existing = (
+            db.query(Processo)
+            .filter(Processo.usuario_id == owner_id, Processo.numero_processo == num_proc)
+            .first()
+        )
         if existing:
-            if existing.usuario_id not in (None, PUBLIC_OWNER_ID, owner_id):
-                raise HTTPException(
-                    status_code=status.HTTP_409_CONFLICT,
-                    detail=f"O processo '{num_proc}' pertence de forma privada a outro usuário.",
-                )
             proc_id = existing.id_processo
             existing.tema = tema_row
             existing.magistrado = mag_row
@@ -485,7 +513,7 @@ def listar_processos(
     pagina: int = Query(default=1, ge=1, description="Página atual"),
     limite: int = Query(default=10, ge=1, le=100, description="Itens por página"),
     db: Session = Depends(get_db),
-    current_user: Optional[Usuario] = Depends(get_optional_current_user),
+    current_user: Optional[Usuario] = Depends(get_read_user),
 ) -> ProcessoListResponse:
     """
     Lista e filtra processos higienizados visíveis na Base de Conhecimento com paginação (RF-08 / UC-06 / UC-07).
@@ -564,7 +592,7 @@ def listar_processos(
 @router.get("/filtros", response_model=FiltrosDisponiveisResponse, status_code=status.HTTP_200_OK)
 def obter_filtros_disponiveis(
     db: Session = Depends(get_db),
-    current_user: Optional[Usuario] = Depends(get_optional_current_user),
+    current_user: Optional[Usuario] = Depends(get_read_user),
 ) -> FiltrosDisponiveisResponse:
     """Retorna as listas distintas e ordenadas de temas, magistrados e comarcas visíveis ao usuário."""
     vis_filter = build_processo_visibility_filter(current_user)
@@ -655,8 +683,11 @@ def _anonimizar_cadastro(autor: str, reu: str, resumo: str) -> ProcessoAnonimiza
 
 
 @router.post("/anonimizacao/previa", response_model=ProcessoAnonimizacaoResponse)
-def prever_anonimizacao(payload: ProcessoAnonimizacaoRequest) -> ProcessoAnonimizacaoResponse:
-    """Executa a mesma higienização do cadastro sem persistir o rascunho."""
+def prever_anonimizacao(
+    payload: ProcessoAnonimizacaoRequest,
+    current_user: Usuario = Depends(get_current_user_strict),
+) -> ProcessoAnonimizacaoResponse:
+    """Executa a mesma higienização do cadastro sem persistir o rascunho (exige usuário autenticado)."""
     return _anonimizar_cadastro(payload.autor.strip(), payload.reu.strip(), payload.resumo.strip())
 
 
@@ -698,8 +729,16 @@ def _aplicar_cadastro(
     )
 
 
-def _garantir_numero_unico(db: Session, numero_processo: str, ignorar_id: Optional[str] = None) -> None:
-    query = db.query(Processo).filter(Processo.numero_processo == numero_processo)
+def _garantir_numero_unico(
+    db: Session,
+    numero_processo: str,
+    owner_id: Optional[str],
+    ignorar_id: Optional[str] = None,
+) -> None:
+    query = db.query(Processo).filter(
+        Processo.usuario_id == owner_id,
+        Processo.numero_processo == numero_processo,
+    )
     if ignorar_id:
         query = query.filter(Processo.id_processo != ignorar_id)
     if query.first():
@@ -713,13 +752,13 @@ def _garantir_numero_unico(db: Session, numero_processo: str, ignorar_id: Option
 def cadastrar_processo(
     payload: ProcessoCadastroRequest,
     db: Session = Depends(get_db),
-    current_user: Optional[Usuario] = Depends(get_optional_current_user),
+    current_user: Usuario = Depends(get_current_user_strict),
 ) -> ProcessoDetalhesResponse:
     """
     Cadastra manualmente um processo na Base de Conhecimento (RF-08).
     Partes e resumo são anonimizados antes da persistência (RN-01). Retorna 409 se o número CNJ já existir.
     """
-    _garantir_numero_unico(db, payload.numero_processo)
+    _garantir_numero_unico(db, payload.numero_processo, current_user.id)
 
     short_hash = hashlib.sha1(f"{payload.numero_processo}-{uuid.uuid4()}".encode("utf-8")).hexdigest()[:5]
     proc = Processo(
@@ -741,7 +780,7 @@ def editar_processo(
     id_processo: str,
     payload: ProcessoCadastroRequest,
     db: Session = Depends(get_db),
-    current_user: Optional[Usuario] = Depends(get_optional_current_user),
+    current_user: Usuario = Depends(get_current_user_strict),
 ) -> ProcessoDetalhesResponse:
     """
     Edita (substituição completa dos campos editáveis) um processo existente (RF-08).
@@ -755,7 +794,7 @@ def editar_processo(
             detail=f"Processo '{id_processo}' não encontrado na base de conhecimento.",
         )
     ensure_can_modify_processo(proc, current_user)
-    _garantir_numero_unico(db, payload.numero_processo, ignorar_id=id_processo)
+    _garantir_numero_unico(db, payload.numero_processo, proc.usuario_id, ignorar_id=id_processo)
 
     _aplicar_cadastro(db, proc, payload, current_user=current_user)
     db.commit()
@@ -789,7 +828,7 @@ def editar_processo(
 def excluir_processo(
     id_processo: str,
     db: Session = Depends(get_db),
-    current_user: Optional[Usuario] = Depends(get_optional_current_user),
+    current_user: Usuario = Depends(get_current_user_strict),
 ) -> Response:
     """
     Exclui um processo judicial da Base de Conhecimento (RF-08).
@@ -815,9 +854,10 @@ def excluir_processo(
     summary="Coletar e sincronizar lote de processos e jurisprudências via DataJud (CNJ)",
 )
 async def sincronizar_lote_datajud(
+    request: Request,
     payload: DataJudSincronizacaoRequest = DataJudSincronizacaoRequest(),
     db: Session = Depends(get_db),
-    current_user: Optional[Usuario] = Depends(get_optional_current_user),
+    current_user: Usuario = Depends(get_current_user_strict),
 ) -> DataJudSincronizacaoResponse:
     """
     Executa a coleta automática em lote de processos e jurisprudências na API Pública do DataJud (CNJ)
@@ -825,6 +865,14 @@ async def sincronizar_lote_datajud(
     idempotente (Card #27 / RF-08 / RN-01). Se o CNJ não responder, retorna 503 e não grava nada.
     Todos os registros passam pelo AnonimizadorLGPD e pelo motor TF-IDF/BM25 antes da persistência.
     """
+    if (settings.APP_ENV == "production" or settings.DEMO_REQUIRE_AUTH_FOR_READ) and not is_admin_user(current_user):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Sincronização em lote do DataJud restrita ao apresentador/administrador durante a demonstração.",
+        )
+    check_rate_limit("datajud_sync_user", current_user.id, max_requests=3, window_seconds=600)
+    check_rate_limit("datajud_sync_ip", get_client_ip(request), max_requests=10, window_seconds=600)
+
     tribunal_sigla = (payload.tribunal or "TJAL").strip().upper()
     coletados, fonte, motivo_falha = await DataJudClient.coletar_lote_jurisprudencia(
         tribunal=tribunal_sigla,
@@ -850,16 +898,12 @@ async def sincronizar_lote_datajud(
             continue
         req_cadastro = ProcessoCadastroRequest(**dados_cadastro)
 
-        existing = db.query(Processo).filter(Processo.numero_processo == req_cadastro.numero_processo).first()
+        existing = (
+            db.query(Processo)
+            .filter(Processo.usuario_id == owner_id, Processo.numero_processo == req_cadastro.numero_processo)
+            .first()
+        )
         if existing:
-            if existing.usuario_id not in (None, PUBLIC_OWNER_ID, owner_id):
-                continue
-            if (
-                current_user is not None
-                and current_user.id != PUBLIC_OWNER_ID
-                and existing.usuario_id in (None, PUBLIC_OWNER_ID)
-            ):
-                continue
             proc = existing
             atualizados += 1
         else:
@@ -907,14 +951,20 @@ async def sincronizar_lote_datajud(
 @router.get("/datajud/{numero_processo}", response_model=DataJudProcessoResponse, status_code=status.HTTP_200_OK)
 async def consultar_processo_datajud(
     numero_processo: str,
+    request: Request,
     db: Session = Depends(get_db),
-    current_user: Optional[Usuario] = Depends(get_optional_current_user),
+    current_user: Optional[Usuario] = Depends(get_read_user),
 ) -> DataJudProcessoResponse:
     """
     Consulta metadados processuais na API Pública do DataJud (CNJ). Se o CNJ não responder,
     exibe apenas o que já existe no acervo visível ao usuário.
     Rastreabilidade: EAP 1.4.2 / RF-08 / ADR-002
     """
+    client_ip = get_client_ip(request)
+    rate_key = current_user.id if current_user else client_ip
+    check_rate_limit("datajud_get_actor", rate_key, max_requests=20, window_seconds=60)
+    check_rate_limit("datajud_get_ip", client_ip, max_requests=80, window_seconds=60)
+
     return await DataJudClient.consultar_processo(
         numero_processo=numero_processo,
         db=db,
@@ -927,7 +977,7 @@ def listar_processos_similares(
     id_processo: str,
     limite: int = Query(default=5, ge=1, le=50, description="Quantidade máxima de precedentes similares"),
     db: Session = Depends(get_db),
-    current_user: Optional[Usuario] = Depends(get_optional_current_user),
+    current_user: Optional[Usuario] = Depends(get_read_user),
 ) -> ProcessoListResponse:
     """
     Localiza e retorna os precedentes reais mais semelhantes ao processo informado (RF-06 / Card #35),
@@ -967,7 +1017,7 @@ def listar_processos_similares(
 def obter_detalhes_processo(
     id_processo: str,
     db: Session = Depends(get_db),
-    current_user: Optional[Usuario] = Depends(get_optional_current_user),
+    current_user: Optional[Usuario] = Depends(get_read_user),
 ) -> ProcessoDetalhesResponse:
     """Retorna os metadados higienizados, resumo NLP e parecer preditivo de um processo específico."""
     proc = db.query(Processo).filter(Processo.id_processo == id_processo).first()
@@ -1072,10 +1122,11 @@ def _aplicar_jurimetria_granular(
 
 @router.post("/comparar-pecas", response_model=ResultadoComparacaoPecas, status_code=status.HTTP_200_OK)
 async def comparar_pecas_processuais(
+    request: Request,
     peticao_inicial: UploadFile = File(...),
     contestacao: UploadFile = File(...),
     db: Session = Depends(get_db),
-    current_user: Optional[Usuario] = Depends(get_optional_current_user),
+    current_user: Usuario = Depends(get_current_user_strict),
 ) -> ResultadoComparacaoPecas:
     """
     Realiza o saneamento e confronto analítico de duas peças processuais (Petição Inicial vs. Contestação).
@@ -1086,6 +1137,8 @@ async def comparar_pecas_processuais(
     - RN-01: Barreira LGPD Obrigatória pré-processamento
     - RN-02: Jurimetria Granular por Tese Controvertida
     """
+    _enforce_ai_rate_limit(request, current_user, "comparar_pecas")
+
     nome_inicial = peticao_inicial.filename or "peticao_inicial.pdf"
     nome_contestacao = contestacao.filename or "contestacao.pdf"
 
@@ -1097,15 +1150,21 @@ async def comparar_pecas_processuais(
 
     bytes_inicial = await peticao_inicial.read()
     bytes_contestacao = await contestacao.read()
+    max_pdf_bytes = _max_pdf_size_bytes()
 
-    if len(bytes_inicial) > MAX_PDF_SIZE_BYTES or len(bytes_contestacao) > MAX_PDF_SIZE_BYTES:
+    if len(bytes_inicial) > max_pdf_bytes or len(bytes_contestacao) > max_pdf_bytes:
         raise HTTPException(
             status_code=status.HTTP_413_CONTENT_TOO_LARGE,
-            detail="ErroProcessamento (RN-04 / SEC-05): Um dos arquivos excede o limite máximo permitido de 15MB.",
+            detail=(
+                f"ErroProcessamento (RN-04 / SEC-05): Um dos arquivos excede o limite máximo permitido de "
+                f"{settings.MAX_PDF_SIZE_MB}MB."
+            ),
         )
 
     try:
-        texto_inicial, _ = ExtratorDocumental.extract_text_with_page_markers(bytes_inicial)
+        texto_inicial, _ = await run_in_threadpool(
+            ExtratorDocumental.extract_text_with_page_markers, bytes_inicial
+        )
     except ValueError as exc:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
@@ -1113,7 +1172,9 @@ async def comparar_pecas_processuais(
         ) from exc
 
     try:
-        texto_contestacao, _ = ExtratorDocumental.extract_text_with_page_markers(bytes_contestacao)
+        texto_contestacao, _ = await run_in_threadpool(
+            ExtratorDocumental.extract_text_with_page_markers, bytes_contestacao
+        )
     except ValueError as exc:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
@@ -1129,7 +1190,8 @@ async def comparar_pecas_processuais(
     numero_proc = cnj_match.group(0) if cnj_match else None
 
     # Confronto analítico bidirecional via AIProviderAdapter (Gemini com fallback determinístico local)
-    resultado = ai_gateway.comparar_pecas(
+    resultado = await run_in_threadpool(
+        ai_gateway.comparar_pecas,
         texto_inicial=sanitized_inicial,
         texto_contestacao=sanitized_contestacao,
         numero_processo=numero_proc,
