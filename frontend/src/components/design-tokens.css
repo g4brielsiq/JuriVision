@@ -284,14 +284,14 @@ a {
 }
 
 .site-header-inner {
-    max-width: 1360px;
+    max-width: 1400px;
     margin: 0 auto;
     min-height: 76px;
-    padding: var(--space-3) var(--space-6);
+    padding: var(--space-3) var(--space-5);
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: var(--space-4);
+    gap: var(--space-3);
 }
 
 .brand-lockup {
@@ -329,12 +329,12 @@ a {
 .primary-tabs {
     display: flex;
     align-items: center;
-    gap: 4px;
+    gap: 2px;
     flex: 0 1 auto;
     min-width: 0;
     background: var(--surface-primary);
     border-radius: var(--radius-nav-pill);
-    padding: 6px 8px;
+    padding: 5px 6px;
     overflow-x: auto;
     scrollbar-width: none;
 }
@@ -347,13 +347,13 @@ a {
     position: relative;
     display: inline-flex;
     align-items: center;
-    gap: var(--space-2);
+    gap: 6px;
     flex-shrink: 0;
     min-height: var(--touch-target-min);
-    padding: 0 16px;
+    padding: 0 13px;
     border-radius: var(--radius-nav-pill);
     font-family: var(--font-sans);
-    font-size: 13.5px;
+    font-size: 13px;
     font-weight: 500;
     color: var(--color-slate);
     transition: color var(--motion-fast), background-color var(--motion-fast);
@@ -383,7 +383,7 @@ a {
 }
 
 .primary-tab-btn.active .nav-count {
-    background: var(--color-mint-chip);
+    background: var(--color-paper-white);
     color: var(--color-carbon-black);
 }
 
@@ -394,15 +394,15 @@ a {
     flex-shrink: 0;
 }
 
-.account-profile-btn {
+.btn.account-profile-btn {
     padding: 0 14px;
-    background: var(--surface-primary);
+    background: transparent;
     border-color: var(--color-ash);
     border-radius: var(--radius-sm);
     color: var(--color-carbon-black);
 }
 
-.account-profile-btn:hover {
+.btn.account-profile-btn:hover {
     background: var(--surface-primary);
     border-color: var(--color-carbon-black);
 }
@@ -418,7 +418,7 @@ a {
 .account-profile-info strong {
     color: var(--text-primary);
     font-weight: 600;
-    max-width: 145px;
+    max-width: 130px;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -797,6 +797,13 @@ textarea.control-input {
 }
 
 .datajud-meta-badges {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    flex-wrap: wrap;
+}
+
+.datajud-actions {
     display: flex;
     align-items: center;
     gap: var(--space-2);
@@ -2774,16 +2781,15 @@ textarea.control-input {
     transition: background-color var(--motion-fast), border-color var(--motion-fast);
 }
 
-.plan-badge-pro {
-    background: var(--color-mint-chip);
-    border-color: transparent;
-    color: var(--color-carbon-black);
-}
-
+.plan-badge-pro,
 .plan-badge-free {
     background: var(--surface-primary);
     border-color: var(--color-ash);
     color: var(--color-carbon-black);
+}
+
+.plan-badge-btn:hover {
+    border-color: var(--color-carbon-black);
 }
 
 .upgrade-dialog {
@@ -2886,12 +2892,13 @@ textarea.control-input {
 
 @media (max-width: 1260px) {
     .brand-divider,
-    .brand-descriptor {
+    .brand-descriptor,
+    .site-header .lawyer-oab-tag {
         display: none;
     }
 }
 
-@media (max-width: 1140px) {
+@media (max-width: 1180px) {
     .site-header-inner {
         flex-wrap: wrap;
         padding: var(--space-2) var(--space-4);
@@ -2902,6 +2909,7 @@ textarea.control-input {
         order: 3;
         flex: 1 0 100%;
         width: 100%;
+        justify-content: center;
         border-radius: var(--radius-card);
         border-top: none;
         padding: 6px;
