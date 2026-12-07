@@ -6,6 +6,7 @@ Rastreabilidade:
 """
 from dataclasses import replace
 from unittest.mock import MagicMock, patch
+import httpx
 import pytest
 from fastapi.testclient import TestClient
 
@@ -363,3 +364,49 @@ def test_datajud_coleta_lote_com_mock_api_externa(client):
         assert "Não informado pelo DataJud" in item["partes_anonimizadas"]
         assert "***" not in item["partes_anonimizadas"]
         assert item["data_julgamento"] == "2026-10-15"
+
+
+def test_datajud_importar_processo_unico_idempotente_e_erros(client):
+    """Importa um único processo consultado no DataJud (upsert idempotente) e trata 404/503."""
+    fake_hit = {
+        "hits": {
+            "hits": [
+                {
+                    "_source": {
+                        "numeroProcesso": "00063204720238172480",
+                        "tribunal": "TJPE",
+                        "classe": {"codigo": 7, "nome": "Procedimento Comum Cível"},
+                        "assuntos": [{"codigo": 10433, "nome": "Indenização por Dano Moral", "principal": True}],
+                        "orgaoJulgador": {"nome": "1ª Vara Cível da Comarca de Caruaru"},
+                        "movimentos": [{"codigo": 219, "nome": "Procedência", "dataHora": "2025-09-12T10:00:00.000Z"}],
+                        "dataAjuizamento": "2023-08-10T09:00:00.000Z",
+                        "grau": "G1",
+                    }
+                }
+            ]
+        }
+    }
+    mock_ok = MagicMock()
+    mock_ok.status_code = 200
+    mock_ok.json.return_value = fake_hit
+
+    with patch("httpx.AsyncClient.post", return_value=mock_ok):
+        r1 = client.post("/api/v1/processos/datajud/0006320-47.2023.8.17.2480/importar")
+        assert r1.status_code == 200, r1.text
+        d1 = r1.json()
+        assert d1["metadados_extraidos"]["numero_processo"] == "0006320-47.2023.8.17.2480"
+        assert d1["metadados_extraidos"]["tema"] == "Dano Moral"
+
+        # Segunda importação do mesmo processo reutiliza o registro (idempotência)
+        r2 = client.post("/api/v1/processos/datajud/0006320-47.2023.8.17.2480/importar")
+        assert r2.status_code == 200
+        assert r2.json()["id_processo"] == d1["id_processo"]
+
+    mock_empty = MagicMock()
+    mock_empty.status_code = 200
+    mock_empty.json.return_value = {"hits": {"hits": []}}
+    with patch("httpx.AsyncClient.post", return_value=mock_empty):
+        assert client.post("/api/v1/processos/datajud/0006320-47.2023.8.17.2480/importar").status_code == 404
+
+    with patch("httpx.AsyncClient.post", side_effect=httpx.ConnectError("offline")):
+        assert client.post("/api/v1/processos/datajud/0006320-47.2023.8.17.2480/importar").status_code == 503

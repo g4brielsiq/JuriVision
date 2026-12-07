@@ -26,6 +26,7 @@ import {
     fetchUsuarioAtual,
     getApiBaseUrl,
     getAuthHeader,
+    importarProcessoDatajud,
     loginAdvogado,
     logoutAdvogado,
     registerAdvogado,
@@ -1848,6 +1849,16 @@ function exibirResultadoDataJud(data) {
     }
 
     document.getElementById("dj-mensagem-status").textContent = data.mensagem || "";
+    const btnImportar = document.getElementById("btn-importar-datajud");
+    if (btnImportar) {
+        if (data.fonte === "datajud_api" && data.sucesso && data.numero_processo) {
+            btnImportar.dataset.numeroProcesso = data.numero_processo;
+            btnImportar.classList.remove("hidden");
+        } else {
+            delete btnImportar.dataset.numeroProcesso;
+            btnImportar.classList.add("hidden");
+        }
+    }
     box.classList.remove("hidden");
     box.scrollIntoView({ behavior: "smooth", block: "nearest" });
 }
@@ -1878,6 +1889,33 @@ async function dispararConsultaDataJud() {
             return;
         }
         showToast(`Consulta ao DataJud: ${err.message}`);
+    }
+}
+
+async function dispararImportacaoProcessoDataJud() {
+    const btnImportar = document.getElementById("btn-importar-datajud");
+    const numeroCnj = (btnImportar?.dataset?.numeroProcesso || "").trim();
+    if (!numeroCnj) return;
+
+    if (btnImportar) btnImportar.disabled = true;
+    showToast(`Importando processo ${numeroCnj} do DataJud para o seu acervo...`);
+    announceStatus("Importando processo do DataJud para o acervo...");
+
+    try {
+        const detalhes = await importarProcessoDatajud(numeroCnj);
+        await carregarFiltrosDinamicos();
+        await carregarBaseConhecimento(1);
+        carregarDashboard();
+        showToast(`Processo ${detalhes.metadados_extraidos?.numero_processo || numeroCnj} salvo no seu acervo.`);
+        announceStatus("Processo do DataJud importado com sucesso.");
+    } catch (err) {
+        if (err && err.status === 401) {
+            solicitarLoginSeNecessario("Entre com sua conta ou código da reunião para importar processos do DataJud.");
+            return;
+        }
+        showToast(`Importação DataJud: ${err.message}`);
+    } finally {
+        if (btnImportar) btnImportar.disabled = false;
     }
 }
 
@@ -2555,18 +2593,36 @@ function configurarModais() {
         registerSubmit.disabled = true;
         mostrarFeedback(registerFeedback, "Criando conta…");
         try {
+            const senhaCadastrada = payload.senha;
             const usuario = await registerAdvogado(payload);
             registerForm.reset();
             mostrarFeedback(registerFeedback, "");
-            if (accountDialog.open && registerForm.hidden) {
-                showToast("Conta criada. Entre com o e-mail cadastrado.");
+            try {
+                const res = await loginAdvogado(usuario.email, senhaCadastrada);
+                state.currentUser = {
+                    ...res.usuario,
+                    authenticated: true,
+                    token: res.access_token,
+                };
+                state.savedDecisions = loadSavedIds(res.usuario.id);
+                updateSavedCounterUI();
+                atualizarPerfilSidebar(res.usuario);
+                if (accountDialog.open) accountDialog.close();
+                showToast(`Conta criada! Bem-vindo(a), ${res.usuario.nome}.`);
+                await carregarStatusPlano();
+                mostrarWorkspace(state.selectedLandingGoal || "historico");
                 return;
+            } catch (_) {
+                if (accountDialog.open && registerForm.hidden) {
+                    showToast("Conta criada. Entre com o e-mail cadastrado.");
+                    return;
+                }
+                loginEmail.value = usuario.email;
+                loginSenha.value = "";
+                if (accountDialog.open) abrirConta(false, true);
+                mostrarFeedback(loginFeedback, "Conta criada. Entre com sua senha.");
+                if (!accountDialog.open) showToast("Conta criada. Acesse sua conta para entrar.");
             }
-            loginEmail.value = usuario.email;
-            loginSenha.value = "";
-            if (accountDialog.open) abrirConta(false, true);
-            mostrarFeedback(loginFeedback, "Conta criada. Entre com sua senha.");
-            if (!accountDialog.open) showToast("Conta criada. Acesse sua conta para entrar.");
         } catch (err) {
             const mensagem = err instanceof TypeError
                 ? "Não foi possível conectar ao servidor. Tente novamente."
@@ -3345,6 +3401,7 @@ async function initApp() {
     
     // Consulta Oficial e Sincronização em Lote DataJud (CNJ)
     document.getElementById("btn-consultar-datajud")?.addEventListener("click", dispararConsultaDataJud);
+    document.getElementById("btn-importar-datajud")?.addEventListener("click", dispararImportacaoProcessoDataJud);
     document.getElementById("btn-sincronizar-datajud")?.addEventListener("click", dispararSincronizacaoDataJud);
     document.getElementById("btn-fechar-datajud")?.addEventListener("click", () => {
         document.getElementById("datajud-result-box")?.classList.add("hidden");

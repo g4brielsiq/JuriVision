@@ -59,4 +59,4 @@ services:
       - key: DATAJUD_API_KEY
         value: cDZHYzlZa0JadVREZDJCendQbXY6SkJlTzNjLV9TRENyQk1RdnFKZGRQdw==
       - key: DATAJUD_TIMEOUT_SECONDS
-        value: "8.0"
+        value: "18.0"

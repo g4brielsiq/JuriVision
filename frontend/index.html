@@ -974,7 +974,10 @@
                                         <span class="datajud-tribunal-tag" id="dj-badge-tribunal">CNJ · TJAL</span>
                                         <span id="dj-badge-fonte" class="datajud-source">Índice Público Nacional DataJud</span>
                                     </div>
-                                    <button type="button" id="btn-fechar-datajud" class="btn-text-action btn-text-muted">Ocultar</button>
+                                    <div class="datajud-actions">
+                                        <button type="button" id="btn-importar-datajud" class="btn btn-primary btn-sm hidden">Importar para acervo</button>
+                                        <button type="button" id="btn-fechar-datajud" class="btn-text-action btn-text-muted">Ocultar</button>
+                                    </div>
                                 </div>
 
                                 <h3 id="dj-numero-processo" class="datajud-title"></h3>
@@ -2218,11 +2221,6 @@
                 <input id="reg-oab" name="numero_oab" class="control-input" type="text" autocapitalize="characters"
                     spellcheck="false" maxlength="50" aria-describedby="reg-oab-help">
                 <small id="reg-oab-help" class="account-hint">Opcional para estudantes e estagiários. Para advogados: número/UF, como 54321/AL.</small>
-            </div>
-            <div class="field-group">
-                <label for="reg-codigo-convite" class="field-label">Código de convite da demonstração</label>
-                <input id="reg-codigo-convite" name="codigo_convite" class="control-input" type="text"
-                    autocomplete="off" maxlength="100" placeholder="Código fornecido na reunião">
             </div>
             <div class="field-group">
                 <label for="reg-senha" class="field-label">Senha</label>

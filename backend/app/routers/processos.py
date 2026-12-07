@@ -972,6 +972,74 @@ async def consultar_processo_datajud(
     )
 
 
+@router.post(
+    "/datajud/{numero_processo}/importar",
+    response_model=ProcessoDetalhesResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Importar um único processo da API Pública do DataJud (CNJ) para o acervo do usuário",
+)
+async def importar_processo_datajud(
+    numero_processo: str,
+    request: Request,
+    db: Session = Depends(get_db),
+    current_user: Usuario = Depends(get_current_user_strict),
+) -> ProcessoDetalhesResponse:
+    """
+    Consulta um único número CNJ diretamente na API Pública do DataJud e o importa (upsert idempotente)
+    para o acervo privado do usuário autenticado após sanitização LGPD e predição jurimétrica.
+    """
+    check_rate_limit("datajud_import_user", current_user.id, max_requests=10, window_seconds=300)
+    check_rate_limit("datajud_import_ip", get_client_ip(request), max_requests=40, window_seconds=300)
+
+    item = await DataJudClient.consultar_processo(numero_processo=numero_processo)
+    if item.fonte == "indisponivel":
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=item.mensagem or "A API Pública do DataJud (CNJ) está indisponível no momento.",
+        )
+    if item.fonte != "datajud_api" or not item.sucesso:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=item.mensagem or "Processo não localizado na API Pública do DataJud.",
+        )
+
+    dados_cadastro = DataJudClient.extrair_registro_para_acervo(item)
+    if dados_cadastro is None:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="O número CNJ retornado pelo DataJud não possui formato válido de 20 dígitos.",
+        )
+
+    req_cadastro = ProcessoCadastroRequest(**dados_cadastro)
+    owner_id = get_effective_user_id(current_user)
+    tribunal_sigla = (item.tribunal or DataJudClient._tribunal_do_numero(req_cadastro.numero_processo)).strip().upper()
+
+    existing = (
+        db.query(Processo)
+        .filter(Processo.usuario_id == owner_id, Processo.numero_processo == req_cadastro.numero_processo)
+        .first()
+    )
+    if existing:
+        proc = existing
+    else:
+        short_hash = hashlib.sha1(
+            f"{req_cadastro.numero_processo}-{uuid.uuid4()}".encode("utf-8")
+        ).hexdigest()[:5]
+        proc = Processo(
+            id_processo=f"proc-{short_hash}",
+            usuario_id=owner_id,
+            numero_processo=req_cadastro.numero_processo,
+            arquivo_nome=f"datajud_{tribunal_sigla.lower()}_import",
+            origem_ingestao="DATAJUD",
+        )
+        db.add(proc)
+
+    _aplicar_cadastro(db, proc, req_cadastro, current_user=current_user)
+    db.commit()
+    db.refresh(proc)
+    return _converter_para_detalhes(proc)
+
+
 @router.get("/{id_processo}/similares", response_model=ProcessoListResponse, status_code=status.HTTP_200_OK)
 def listar_processos_similares(
     id_processo: str,
@@ -1013,20 +1081,8 @@ def listar_processos_similares(
     )
 
 
-@router.get("/{id_processo}", response_model=ProcessoDetalhesResponse, status_code=status.HTTP_200_OK)
-def obter_detalhes_processo(
-    id_processo: str,
-    db: Session = Depends(get_db),
-    current_user: Optional[Usuario] = Depends(get_read_user),
-) -> ProcessoDetalhesResponse:
-    """Retorna os metadados higienizados, resumo NLP e parecer preditivo de um processo específico."""
-    proc = db.query(Processo).filter(Processo.id_processo == id_processo).first()
-    if not proc or not can_read_processo(proc, current_user):
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail=f"Processo '{id_processo}' não encontrado na base de conhecimento.",
-        )
-
+def _converter_para_detalhes(proc: Processo) -> ProcessoDetalhesResponse:
+    """Serializa uma entidade Processo com sua predição jurimétrica e auditoria LGPD."""
     pred = proc.analise_preditiva
     ultimo_log = proc.logs_lgpd[-1] if proc.logs_lgpd else None
 
@@ -1062,6 +1118,23 @@ def obter_detalhes_processo(
             texto_higienizado_verificado=True,
         ),
     )
+
+
+@router.get("/{id_processo}", response_model=ProcessoDetalhesResponse, status_code=status.HTTP_200_OK)
+def obter_detalhes_processo(
+    id_processo: str,
+    db: Session = Depends(get_db),
+    current_user: Optional[Usuario] = Depends(get_read_user),
+) -> ProcessoDetalhesResponse:
+    """Retorna os metadados higienizados, resumo NLP e parecer preditivo de um processo específico."""
+    proc = db.query(Processo).filter(Processo.id_processo == id_processo).first()
+    if not proc or not can_read_processo(proc, current_user):
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Processo '{id_processo}' não encontrado na base de conhecimento.",
+        )
+
+    return _converter_para_detalhes(proc)
 
 
 def _aplicar_jurimetria_granular(

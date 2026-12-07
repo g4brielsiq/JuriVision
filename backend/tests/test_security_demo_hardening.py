@@ -200,25 +200,13 @@ def test_sec03_demo_access_codigo_convite_limite_convidados_e_isolamento(client:
         db.commit()
 
 
-def test_sec04_cadastro_estudantes_sem_oab_nao_colide_e_exige_convite(client: TestClient, monkeypatch):
-    """Múltiplos estudantes/estagiários sem OAB se cadastram com codigo_convite sem UniqueViolation."""
+def test_sec04_cadastro_estudantes_sem_oab_nao_colide_sem_codigo_convite(client: TestClient, monkeypatch):
+    """Múltiplos estudantes/estagiários sem OAB se cadastram livremente sem codigo_convite e sem UniqueViolation."""
     monkeypatch.setattr(
         auth_router,
         "settings",
         replace(auth_router.settings, DEMO_INVITE_CODE="CONV-2026"),
     )
-
-    # Sem código -> 403
-    sem_convite = client.post(
-        "/api/v1/auth/register",
-        json={
-            "nome": "Estudante Sem Convite",
-            "email": f"sem-{uuid.uuid4().hex[:6]}@example.com",
-            "senha": "SenhaForte2026!",
-            "numero_oab": "",
-        },
-    )
-    assert sem_convite.status_code == 403
 
     created_ids: list[str] = []
     try:
@@ -230,7 +218,6 @@ def test_sec04_cadastro_estudantes_sem_oab_nao_colide_e_exige_convite(client: Te
                     "email": f"estudante-{idx}-{uuid.uuid4().hex[:6]}@example.com",
                     "senha": "SenhaForte2026!",
                     "numero_oab": oab_input,
-                    "codigo_convite": "CONV-2026",
                 },
             )
             assert reg.status_code == 201, reg.text
