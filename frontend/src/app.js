@@ -2044,6 +2044,25 @@ function configurarLandingPage() {
     const landingView = document.getElementById("landing-view");
     if (!landingView) return;
 
+    const prefersReduced =
+        window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches ?? false;
+
+    landingView
+        .querySelectorAll('.lp-header a[href^="#lp-"], .lp-footer a[href^="#lp-"]')
+        .forEach((anchor) => {
+            anchor.addEventListener("click", (event) => {
+                const targetId = anchor.getAttribute("href");
+                if (!targetId || !targetId.startsWith("#")) return;
+                const target = document.getElementById(targetId.slice(1));
+                if (!target) return;
+                event.preventDefault();
+                target.scrollIntoView({
+                    behavior: prefersReduced ? "auto" : "smooth",
+                    block: "start",
+                });
+            });
+        });
+
     const goalLabels = {
         historico: "Pesquisar precedentes e DataJud (CNJ)",
         dashboard: "Analisar perfil de magistrados",
@@ -2052,6 +2071,9 @@ function configurarLandingPage() {
 
     const goalButtons = landingView.querySelectorAll("[data-lp-goal]");
     const goalSelectedLabel = document.getElementById("lp-goal-selected-label");
+    const goalPrevLabel = document.getElementById("lp-goal-prev-label");
+    const goalCtaBar = document.getElementById("lp-goal-cta-bar");
+    let goalUpdateTimer = null;
 
     goalButtons.forEach((btn) => {
         btn.addEventListener("click", () => {
@@ -2062,27 +2084,64 @@ function configurarLandingPage() {
                 item.classList.toggle("is-selected", isSelected);
                 item.setAttribute("aria-pressed", isSelected ? "true" : "false");
             });
+            const nextLabel = goalLabels[goal] || goalLabels.historico;
+            if (goalPrevLabel && goalSelectedLabel) {
+                goalPrevLabel.textContent = goalSelectedLabel.textContent;
+            }
             if (goalSelectedLabel) {
-                goalSelectedLabel.textContent = goalLabels[goal] || goalLabels.historico;
+                goalSelectedLabel.textContent = nextLabel;
+            }
+            if (goalCtaBar && !prefersReduced) {
+                window.clearTimeout(goalUpdateTimer);
+                goalCtaBar.classList.remove("is-entering", "is-sliding");
+                void goalCtaBar.offsetWidth;
+                goalCtaBar.classList.add("is-sliding");
+                goalUpdateTimer = window.setTimeout(() => {
+                    goalCtaBar.classList.remove("is-sliding");
+                }, 500);
             }
         });
     });
 
     const demoTabs = Array.from(landingView.querySelectorAll("[data-lp-demo]"));
     const demoPanels = landingView.querySelectorAll("[data-lp-demo-panel]");
+    const demoStage = landingView.querySelector(".lp-demo-stage");
+    let demoTransitionTimer = null;
 
     function selectDemoTab(demoKey, moveFocus = false) {
+        let selectedTab = null;
         demoTabs.forEach((tab) => {
             const isSelected = tab.getAttribute("data-lp-demo") === demoKey;
             tab.classList.toggle("active", isSelected);
+            tab.classList.remove("is-sweeping");
             tab.setAttribute("aria-selected", isSelected ? "true" : "false");
-            if (isSelected && moveFocus) tab.focus();
+            if (isSelected) {
+                selectedTab = tab;
+                if (moveFocus) tab.focus();
+            }
         });
         demoPanels.forEach((panel) => {
             const isMatch = panel.getAttribute("data-lp-demo-panel") === demoKey;
             panel.classList.toggle("active", isMatch);
             panel.hidden = !isMatch;
         });
+
+        if (!prefersReduced) {
+            window.clearTimeout(demoTransitionTimer);
+            if (demoStage) {
+                demoStage.classList.remove("is-transitioning");
+                void demoStage.offsetWidth;
+                demoStage.classList.add("is-transitioning");
+            }
+            if (selectedTab) {
+                void selectedTab.offsetWidth;
+                selectedTab.classList.add("is-sweeping");
+            }
+            demoTransitionTimer = window.setTimeout(() => {
+                demoStage?.classList.remove("is-transitioning");
+                selectedTab?.classList.remove("is-sweeping");
+            }, 560);
+        }
     }
 
     demoTabs.forEach((tab) => {
@@ -2136,17 +2195,27 @@ function configurarLandingPage() {
     document.getElementById("btn-lp-explore")?.addEventListener("click", () => {
         mostrarWorkspace("historico");
     });
+    document.getElementById("btn-lp-footer-explore")?.addEventListener("click", () => {
+        mostrarWorkspace("historico");
+    });
     document.getElementById("btn-lp-goal-explore")?.addEventListener("click", () => {
         mostrarWorkspace(state.selectedLandingGoal || "historico");
+    });
+
+    landingView.querySelectorAll("[data-lp-footer-demo]").forEach((link) => {
+        link.addEventListener("click", () => {
+            const demoKey = link.getAttribute("data-lp-footer-demo");
+            if (demoKey) selectDemoTab(demoKey);
+        });
     });
 
     document.getElementById("btn-brand-home")?.addEventListener("click", () => {
         mostrarLanding();
     });
 
+    configurarLogoAnimadaHero(landingView, prefersReduced);
+
     const revealSections = landingView.querySelectorAll(".lp-reveal");
-    const prefersReduced =
-        window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches ?? false;
 
     if (prefersReduced || typeof window.IntersectionObserver !== "function") {
         revealSections.forEach((el) => el.classList.add("is-visible"));
@@ -2157,6 +2226,12 @@ function configurarLandingPage() {
                 entries.forEach((entry) => {
                     if (entry.isIntersecting) {
                         entry.target.classList.add("is-visible");
+                        if (entry.target.id === "lp-objetivo" && goalCtaBar && !goalCtaBar.classList.contains("is-sliding")) {
+                            goalCtaBar.classList.add("is-entering");
+                            window.setTimeout(() => {
+                                goalCtaBar.classList.remove("is-entering");
+                            }, 520);
+                        }
                         obs.unobserve(entry.target);
                     }
                 });
@@ -2165,6 +2240,148 @@ function configurarLandingPage() {
         );
         revealSections.forEach((el) => observer.observe(el));
     }
+}
+
+function configurarLogoAnimadaHero(landingView, prefersReduced) {
+    const stage = landingView.querySelector("#lp-hero-logo-stage");
+    if (!stage || !stage.classList.contains("lp-hero-logo-official")) return;
+
+    const caption = stage.querySelector("#lp-hero-logo-caption");
+    const cols = Array.from(stage.querySelectorAll(".jv-official-col"));
+    const specItems = Array.from(landingView.querySelectorAll(".lp-hero-spec-items span"));
+
+    const defaultCaption = "DataJud  ·  Jurimetria  ·  Petições";
+    const pillarCaptions = {
+        "1": "Pesquisa e lastro DataJud (CNJ)",
+        "2": "Indicadores jurimétricos rastreáveis",
+        "3": "Petições PDF e saneamento CPC 357",
+    };
+
+    let hovered = false;
+    let activePillar = null;
+    let curX = 0;
+    let curY = 0;
+    let targetX = 0;
+    let targetY = 0;
+    let rafId = null;
+    let pulseTimer = null;
+
+    function updateFocusState(pillarId) {
+        activePillar = pillarId;
+        stage.classList.toggle("has-focus", Boolean(pillarId));
+        cols.forEach((col) => {
+            const id = col.getAttribute("data-pillar");
+            col.classList.toggle("is-focused", pillarId === id);
+            col.classList.toggle("is-dimmed", Boolean(pillarId) && pillarId !== id);
+        });
+        if (caption) {
+            caption.textContent = pillarId ? (pillarCaptions[pillarId] || defaultCaption) : defaultCaption;
+        }
+        specItems.forEach((item, index) => {
+            const match =
+                (pillarId === "1" && index === 0) ||
+                (pillarId === "2" && index === 1) ||
+                (pillarId === "3" && (index === 2 || index === 3));
+            item.classList.toggle("is-highlighted", Boolean(pillarId) && match);
+        });
+    }
+
+    function applyFrame() {
+        curX += (targetX - curX) * 0.14;
+        curY += (targetY - curY) * 0.14;
+
+        cols.forEach((col) => {
+            const id = col.getAttribute("data-pillar");
+            const baseLift = hovered ? Number(col.getAttribute("data-lift") || 0) : 0;
+            const focusBoost = activePillar === id ? -1.4 : 0;
+            const lift = baseLift + focusBoost;
+            const pillar = col.querySelector(".jv-official-pillar");
+            const orbWrap = col.querySelector(".jv-official-orb-parallax");
+            if (pillar) {
+                pillar.style.transform = `translateY(${lift.toFixed(2)}px)`;
+            }
+            if (orbWrap) {
+                orbWrap.style.transform = `translate(${curX.toFixed(2)}px, ${(curY + lift * 0.75).toFixed(2)}px)`;
+            }
+        });
+
+        const settled = Math.abs(targetX - curX) < 0.01 && Math.abs(targetY - curY) < 0.01;
+        if (!settled && !prefersReduced) {
+            rafId = window.requestAnimationFrame(applyFrame);
+        } else {
+            curX = targetX;
+            curY = targetY;
+            rafId = null;
+        }
+    }
+
+    function scheduleFrame() {
+        if (prefersReduced) {
+            curX = targetX;
+            curY = targetY;
+            applyFrame();
+            return;
+        }
+        if (rafId === null) {
+            rafId = window.requestAnimationFrame(applyFrame);
+        }
+    }
+
+    function triggerPulse() {
+        if (prefersReduced) return;
+        window.clearTimeout(pulseTimer);
+        stage.classList.remove("is-pulsing");
+        void stage.offsetWidth;
+        stage.classList.add("is-pulsing");
+        pulseTimer = window.setTimeout(() => {
+            stage.classList.remove("is-pulsing");
+        }, 760);
+    }
+
+    stage.addEventListener("pointerenter", () => {
+        hovered = true;
+        stage.classList.add("is-hovered");
+        scheduleFrame();
+    });
+
+    stage.addEventListener("pointermove", (event) => {
+        if (prefersReduced) return;
+        const rect = stage.getBoundingClientRect();
+        const normX = ((event.clientX - rect.left) / rect.width - 0.5) * 2;
+        const normY = ((event.clientY - rect.top) / rect.height - 0.5) * 2;
+        targetX = normX * 2.2;
+        targetY = normY * 1.8;
+        scheduleFrame();
+    });
+
+    stage.addEventListener("pointerleave", () => {
+        hovered = false;
+        targetX = 0;
+        targetY = 0;
+        stage.classList.remove("is-hovered");
+        updateFocusState(null);
+        scheduleFrame();
+    });
+
+    stage.addEventListener("click", triggerPulse);
+    stage.addEventListener("keydown", (event) => {
+        if (event.key === "Enter" || event.key === " ") {
+            event.preventDefault();
+            triggerPulse();
+        }
+    });
+
+    cols.forEach((col) => {
+        const id = col.getAttribute("data-pillar");
+        col.addEventListener("pointerenter", () => {
+            updateFocusState(id);
+            scheduleFrame();
+        });
+        col.addEventListener("pointerleave", () => {
+            updateFocusState(null);
+            scheduleFrame();
+        });
+    });
 }
 
 function atualizarEstadoContaHeader() {
