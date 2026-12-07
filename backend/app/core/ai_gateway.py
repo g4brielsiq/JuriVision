@@ -1971,9 +1971,9 @@ class GeminiAIAdapter(AIGatewayPort):
         return base_resp
 
     FALLBACK_COMPARADOR_MODELS = (
+        "gemini-3.5-flash-lite",
         "gemini-2.5-flash",
         "gemini-2.5-flash-lite",
-        "gemini-2.0-flash",
     )
 
     def comparar_pecas(

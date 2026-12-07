@@ -73,8 +73,8 @@ class Settings:
 
     # Integração Opcional com Google AI Studio (Gemini Free Tier)
     GEMINI_API_KEY: str = os.getenv("GEMINI_API_KEY", "")
-    GEMINI_MODEL: str = os.getenv("GEMINI_MODEL", "gemini-2.5-flash")
-    GEMINI_TIMEOUT_SECONDS: float = float(os.getenv("GEMINI_TIMEOUT_SECONDS", "4.0"))
+    GEMINI_MODEL: str = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
+    GEMINI_TIMEOUT_SECONDS: float = float(os.getenv("GEMINI_TIMEOUT_SECONDS", "25.0"))
 
     # Integração Híbrida com a API Pública do DataJud (CNJ)
     # Chave pública vigente: https://datajud-wiki.cnj.jus.br/api-publica/acesso (o CNJ pode trocá-la a qualquer momento).
