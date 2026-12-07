@@ -90,6 +90,32 @@ const DEFAULT_FREE_PLAN = {
 };
 
 let abrirContaModal = null;
+let resetarComparadorEstado = null;
+
+function limparEstadoSessaoUsuario() {
+    resetarFluxoUpload();
+    resetarComparadorEstado?.();
+
+    const fBusca = document.getElementById("filtro-busca");
+    const fTema = document.getElementById("filtro-tema");
+    const fJuiz = document.getElementById("filtro-juiz");
+    const fOrdem = document.getElementById("filtro-ordenacao");
+    const fCol = document.getElementById("filtro-colecao");
+    if (fBusca) fBusca.value = "";
+    if (fTema) fTema.value = "";
+    if (fJuiz) fJuiz.value = "";
+    if (fOrdem) fOrdem.value = "recentes";
+    if (fCol) fCol.value = "todas";
+    state.currentPage = 1;
+    renderizarChipsFiltrosAtivos?.();
+
+    document.getElementById("datajud-result-box")?.classList.add("hidden");
+    const btnImportarDj = document.getElementById("btn-importar-datajud");
+    if (btnImportarDj) {
+        delete btnImportarDj.dataset.numeroProcesso;
+        btnImportarDj.classList.add("hidden");
+    }
+}
 
 function solicitarLoginSeNecessario(mensagem = "Entre na conta ou informe o código da reunião para continuar.") {
     showToast(mensagem);
@@ -2070,6 +2096,11 @@ function mostrarLanding() {
 }
 
 function mostrarWorkspace(tabId = state.selectedLandingGoal || "historico") {
+    if (!state.currentUser?.authenticated) {
+        state.selectedLandingGoal = tabId;
+        solicitarLoginSeNecessario("Entre com sua conta ou digite o código da reunião para acessar a plataforma.");
+        return;
+    }
     // ?intro=1 deixa a intro terminar mesmo para quem já está logado (demonstração)
     if (!window.__jvIntroForcada) encerrarIntroMarca();
     state.viewMode = "workspace";
@@ -2608,6 +2639,7 @@ function configurarModais() {
                 updateSavedCounterUI();
                 atualizarPerfilSidebar(res.usuario);
                 if (accountDialog.open) accountDialog.close();
+                limparEstadoSessaoUsuario();
                 showToast(`Conta criada! Bem-vindo(a), ${res.usuario.nome}.`);
                 await carregarStatusPlano();
                 mostrarWorkspace(state.selectedLandingGoal || "historico");
@@ -2655,6 +2687,7 @@ function configurarModais() {
             mostrarFeedback(loginFeedback, "");
             showToast(`Bem-vindo(a), ${res.usuario.nome}.`);
             if (accountDialog.open && !loginForm.hidden) accountDialog.close();
+            limparEstadoSessaoUsuario();
             await carregarStatusPlano();
             mostrarWorkspace(state.selectedLandingGoal || "historico");
         } catch (err) {
@@ -2690,6 +2723,7 @@ function configurarModais() {
             mostrarFeedback(demoAccessFeedback, "");
             showToast(`Acesso convidado PRO liberado: ${res.usuario.nome}.`);
             if (accountDialog.open) accountDialog.close();
+            limparEstadoSessaoUsuario();
             await carregarStatusPlano();
             mostrarWorkspace(state.selectedLandingGoal || "historico");
         } catch (err) {
@@ -2718,7 +2752,7 @@ function configurarModais() {
         mostrarFeedback(loginFeedback, "");
         if (accountDialog.open) accountDialog.close();
         fecharDrawerProcesso();
-        carregarFiltrosDinamicos();
+        limparEstadoSessaoUsuario();
         mostrarLanding();
         showToast("Sessão encerrada.");
     });
@@ -2900,6 +2934,29 @@ function setupComparadorInteractions() {
         btnDemo.disabled = processando;
         selectDemo.disabled = processando;
     }
+
+    resetarComparadorEstado = () => {
+        fileInicial = null;
+        fileContestacao = null;
+        processando = false;
+        tesesAtuais = [];
+        teseSelecionada = null;
+        formComparador?.reset();
+        if (infoInicial) infoInicial.textContent = "Nenhum arquivo selecionado";
+        if (infoContestacao) infoContestacao.textContent = "Nenhum arquivo selecionado";
+        if (statusFeedback) statusFeedback.textContent = "";
+        if (statusDemo) statusDemo.textContent = "";
+        if (feedbackFiltro) feedbackFiltro.textContent = "";
+        guiaDemo?.classList.add("hidden");
+        resultados?.classList.add("hidden");
+        const feedTeses = document.getElementById("feed-teses-comparacao");
+        if (feedTeses) feedTeses.replaceChildren();
+        const colInit = document.getElementById("texto-peticao-inicial");
+        if (colInit) colInit.replaceChildren();
+        const colCont = document.getElementById("texto-contestacao");
+        if (colCont) colCont.replaceChildren();
+        atualizarEstadoBotao();
+    };
 
     for (const [id, caso] of Object.entries(casosComparador)) {
         selectDemo.add(new Option(caso.titulo, id));
