@@ -452,6 +452,17 @@ function escapeHtml(value) {
     return String(value ?? "").replace(/[&<>"']/g, (character) => entities[character]);
 }
 
+function classeBadgeResultado(resultado) {
+    const norm = String(resultado || "")
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase()
+        .trim();
+    if (norm === "improcedente") return "badge-unfavorable";
+    if (!norm || norm === "em analise" || norm === "pendente") return "badge-neutral";
+    return "badge-favorable";
+}
+
 function aplicarFiltroPesquisaENavegar({ tema = "", juiz = "" }) {
     const selectTema = document.getElementById("filtro-tema");
     const selectJuiz = document.getElementById("filtro-juiz");
@@ -587,12 +598,12 @@ function renderizarGraficos(metricas) {
     );
 
     const itensRosca = [
-        { label: "Procedentes", count: dist.procedentes, color: "#185A43" },
-        { label: "Acordos", count: dist.acordos, color: "#2B598A" },
-        { label: "Improcedentes", count: dist.improcedentes, color: "#C2555E" },
+        { label: "Procedentes", count: dist.procedentes, color: "#14532D" },
+        { label: "Acordos", count: dist.acordos, color: "#000000" },
+        { label: "Improcedentes", count: dist.improcedentes, color: "#B91C1C" },
     ];
     if (dist.em_analise > 0) {
-        itensRosca.push({ label: "Em análise", count: dist.em_analise, color: "#94A3B8" });
+        itensRosca.push({ label: "Em análise", count: dist.em_analise, color: "#A3A3A3" });
     }
 
     const legendContainer = document.getElementById("resultados-legend-list");
@@ -628,13 +639,13 @@ function renderizarGraficos(metricas) {
     const prefersReducedMotion =
         window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches ?? false;
     const v1Tooltip = {
-        backgroundColor: "#142233",
+        backgroundColor: "#000000",
         titleColor: "#FFFFFF",
         bodyColor: "#FFFFFF",
-        cornerRadius: 6,
+        cornerRadius: 10,
         padding: 10,
-        titleFont: { family: "Source Sans 3", size: 12.5, weight: "600" },
-        bodyFont: { family: "Source Sans 3", size: 12 },
+        titleFont: { family: "Inter", size: 12.5, weight: "600" },
+        bodyFont: { family: "Inter", size: 12 },
     };
 
     const canvasResultados = document.getElementById("chartResultados");
@@ -650,11 +661,11 @@ function renderizarGraficos(metricas) {
                 ctx.save();
                 ctx.textAlign = "center";
                 ctx.textBaseline = "middle";
-                ctx.fillStyle = "#142233";
-                ctx.font = '600 26px "Lora", Georgia, serif';
+                ctx.fillStyle = "#000000";
+                ctx.font = '600 28px "EB Garamond", Georgia, serif';
                 ctx.fillText(String(totalResultados), centerX, centerY - 8);
-                ctx.fillStyle = "#4B5B6E";
-                ctx.font = '500 12px "Source Sans 3", sans-serif';
+                ctx.fillStyle = "#444444";
+                ctx.font = '500 12px "Inter", sans-serif';
                 ctx.fillText(totalResultados === 1 ? "julgado" : "julgados", centerX, centerY + 14);
                 ctx.restore();
             },
@@ -668,7 +679,7 @@ function renderizarGraficos(metricas) {
                 datasets: [
                     {
                         data: roscaVazia ? [1] : itensRosca.map((i) => i.count),
-                        backgroundColor: roscaVazia ? ["#E2E8F0"] : itensRosca.map((i) => i.color),
+                        backgroundColor: roscaVazia ? ["#E5E5E5"] : itensRosca.map((i) => i.color),
                         borderColor: "#FFFFFF",
                         borderWidth: 2,
                         hoverOffset: roscaVazia ? 0 : 4,
@@ -727,15 +738,15 @@ function renderizarGraficos(metricas) {
                     {
                         label: isPct ? "Favoráveis (%)" : "Favoráveis (Procedentes / Acordos)",
                         data: dadosFav,
-                        backgroundColor: isPct ? "#185A43" : "#20364A",
-                        borderRadius: 4,
+                        backgroundColor: isPct ? "#14532D" : "#000000",
+                        borderRadius: 6,
                         barThickness: 22,
                     },
                     {
                         label: isPct ? "Improcedentes (%)" : "Improcedentes",
                         data: dadosImpr,
-                        backgroundColor: isPct ? "#D7DFE8" : "#CBD5E1",
-                        borderRadius: 4,
+                        backgroundColor: isPct ? "#D4D4D4" : "#C6C6C6",
+                        borderRadius: 6,
                         barThickness: 22,
                     },
                 ],
@@ -765,8 +776,8 @@ function renderizarGraficos(metricas) {
                         labels: {
                             boxWidth: 10,
                             boxHeight: 10,
-                            color: "#4B5B6E",
-                            font: { size: 12, family: "Source Sans 3" },
+                            color: "#444444",
+                            font: { size: 12, family: "Inter" },
                         },
                     },
                     tooltip: {
@@ -794,10 +805,10 @@ function renderizarGraficos(metricas) {
                         beginAtZero: true,
                         max: isPct ? 100 : undefined,
                         border: { display: false },
-                        grid: { color: "#E6ECF2" },
+                        grid: { color: "#E5E5E5" },
                         ticks: {
                             stepSize: isPct ? 25 : 1,
-                            color: "#4B5B6E",
+                            color: "#444444",
                             font: { size: 11, family: "IBM Plex Mono" },
                             callback(val) {
                                 return isPct ? `${val}%` : val;
@@ -806,8 +817,8 @@ function renderizarGraficos(metricas) {
                         title: {
                             display: true,
                             text: isPct ? "Proporção (%)" : "Nº de decisões",
-                            color: "#4B5B6E",
-                            font: { size: 11.5, family: "Source Sans 3" },
+                            color: "#444444",
+                            font: { size: 11.5, family: "Inter" },
                         },
                     },
                     y: {
@@ -817,8 +828,8 @@ function renderizarGraficos(metricas) {
                         ticks: {
                             autoSkip: false,
                             padding: 8,
-                            color: "#142233",
-                            font: { size: 12, family: "Source Sans 3", weight: "600" },
+                            color: "#000000",
+                            font: { size: 12, family: "Inter", weight: "600" },
                         },
                     },
                 },
@@ -843,8 +854,8 @@ function renderizarGraficos(metricas) {
                     {
                         label: isTaxa ? "Taxa favorável (%)" : "Julgados no acervo",
                         data: temasLista.map((t) => (isTaxa ? t.taxa_favoravel : t.total)),
-                        backgroundColor: isTaxa ? "#185A43" : "#20364A",
-                        borderRadius: 4,
+                        backgroundColor: isTaxa ? "#14532D" : "#000000",
+                        borderRadius: 6,
                         barThickness: 20,
                     },
                 ],
@@ -890,10 +901,10 @@ function renderizarGraficos(metricas) {
                         beginAtZero: true,
                         max: isTaxa ? 100 : undefined,
                         border: { display: false },
-                        grid: { color: "#E6ECF2" },
+                        grid: { color: "#E5E5E5" },
                         ticks: {
                             stepSize: isTaxa ? 25 : 1,
-                            color: "#4B5B6E",
+                            color: "#444444",
                             font: { size: 11, family: "IBM Plex Mono" },
                             callback(val) {
                                 return isTaxa ? `${val}%` : val;
@@ -902,8 +913,8 @@ function renderizarGraficos(metricas) {
                         title: {
                             display: true,
                             text: isTaxa ? "Taxa favorável (%)" : "Quantidade de julgados",
-                            color: "#4B5B6E",
-                            font: { size: 11.5, family: "Source Sans 3" },
+                            color: "#444444",
+                            font: { size: 11.5, family: "Inter" },
                         },
                     },
                     y: {
@@ -912,8 +923,8 @@ function renderizarGraficos(metricas) {
                         ticks: {
                             autoSkip: false,
                             padding: 10,
-                            color: "#142233",
-                            font: { size: 12, family: "Source Sans 3", weight: "600" },
+                            color: "#000000",
+                            font: { size: 12, family: "Inter", weight: "600" },
                         },
                     },
                 },
@@ -1038,9 +1049,7 @@ async function carregarPrecedentesRecentesOverview({ tema = "", juiz = "" } = {}
 
     tbody.innerHTML = itens
         .map((item) => {
-            const resLower = (item.resultado || "").toLowerCase();
-            const badgeClass =
-                resLower === "improcedente" ? "badge-unfavorable" : "badge-favorable";
+            const badgeClass = classeBadgeResultado(item.resultado);
 
             return `
             <tr>
@@ -1289,9 +1298,7 @@ function renderizarListaDecisoes(itens, { apiLoaded = state.lastApiLoaded, hasAc
     if (cardsContainer) {
         cardsContainer.innerHTML = itens
             .map((item) => {
-                const resLower = (item.resultado || "").toLowerCase();
-                const badgeClass =
-                    resLower === "improcedente" ? "badge-unfavorable" : "badge-favorable";
+                const badgeClass = classeBadgeResultado(item.resultado);
                 const isSaved = state.savedDecisions.has(item.id_processo);
                 const dataJulg = formatarDataJulgamento(item.data_julgamento);
                 const comarca = item.comarca || "Acervo Judicial";
@@ -1361,9 +1368,7 @@ function renderizarListaDecisoes(itens, { apiLoaded = state.lastApiLoaded, hasAc
     if (tbody) {
         tbody.innerHTML = itens
             .map((item) => {
-                const resLower = (item.resultado || "").toLowerCase();
-                const badgeClass =
-                    resLower === "improcedente" ? "badge-unfavorable" : "badge-favorable";
+                const badgeClass = classeBadgeResultado(item.resultado);
                 const dataJulg = formatarDataJulgamento(item.data_julgamento);
 
                 return `

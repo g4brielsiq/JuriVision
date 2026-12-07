@@ -33,7 +33,7 @@
     </script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700&family=EB+Garamond:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600&family=Lora:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Source+Sans+3:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700&family=EB+Garamond:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&family=Lora:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Source+Sans+3:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <link rel="stylesheet" href="./src/components/design-tokens.css">
 </head>
@@ -859,19 +859,27 @@
                 tabindex="0"
                 class="tab-panel active"
             >
-                <div class="workspace-container">
-                    <div class="search-page-header">
+                <div class="workspace-hero-band">
+                    <div class="workspace-hero-grid">
                         <div>
-                            <h1 class="page-title">Pesquisa de Precedentes</h1>
-                            <p class="page-description">
+                            <h1 class="workspace-hero-title">Pesquisa de Precedentes</h1>
+                            <p class="workspace-hero-desc">
                                 Consulte as decisões do seu acervo por tese, matéria, magistrado ou número CNJ.
                             </p>
                         </div>
 
-                        <button type="button" class="btn btn-secondary btn-sm" id="btn-go-jurimetria-from-search">
-                            <span>Ver indicadores na Jurimetria →</span>
-                        </button>
+                        <div class="workspace-hero-context">
+                            <span class="workspace-hero-note">
+                                Acervo local estruturado · Consulta pública DataJud (CNJ)
+                            </span>
+                            <button type="button" class="btn btn-slate btn-sm" id="btn-go-jurimetria-from-search">
+                                <span>Ver indicadores na Jurimetria →</span>
+                            </button>
+                        </div>
                     </div>
+                </div>
+
+                <div class="workspace-container">
 
                     <form id="form-filtros-historico" class="search-console-pane" aria-label="Formulário de pesquisa jurisprudencial">
                             <div class="field-group">
@@ -1071,19 +1079,18 @@
                 hidden
                 class="tab-panel"
             >
-                <!-- 1. Contextualização em Banda Azul-Marinho -->
-                <div class="jurimetria-intro-band">
-                    <div class="jurimetria-intro-grid">
+                <!-- 1. Contextualização em Banda Invertida -->
+                <div class="workspace-hero-band jurimetria-intro-band">
+                    <div class="workspace-hero-grid jurimetria-intro-grid">
                         <div>
-                            <div class="jurimetria-eyebrow">Análise Jurimétrica</div>
-                            <h2 class="jurimetria-title">Painel Analítico de Decisões</h2>
-                            <p class="jurimetria-desc">
+                            <h2 class="workspace-hero-title jurimetria-title">Painel Analítico de Decisões</h2>
+                            <p class="workspace-hero-desc jurimetria-desc">
                                 Leitura progressiva dos padrões decisórios, distribuição temática por matéria e prazos observados no acervo consultado.
                             </p>
                         </div>
 
-                        <div class="jurimetria-context-col">
-                            <span id="jurimetria-scope-note" class="jurimetria-scope-note">
+                        <div class="workspace-hero-context jurimetria-context-col">
+                            <span id="jurimetria-scope-note" class="workspace-hero-note jurimetria-scope-note">
                                 Carregando recorte do acervo…
                             </span>
                             <button type="button" class="btn btn-slate btn-sm" id="btn-overview-ver-todos">
@@ -1367,15 +1374,27 @@
                 hidden
                 class="tab-panel"
             >
-                <div class="workspace-container">
-                    <div class="petition-header-grid">
+                <div class="workspace-hero-band">
+                    <div class="workspace-hero-grid">
                         <div>
-                            <h2 class="page-title">Análise Comparativa de Petição</h2>
+                            <h2 class="workspace-hero-title">Análise Comparativa de Petição</h2>
+                            <p class="workspace-hero-desc">
+                                Acompanhe as etapas do processamento: sigilo de dados pessoais, extração de metadados processuais e confronto com precedentes semelhantes do juízo.
+                            </p>
                         </div>
-                        <p class="petition-lead-note">
-                            Acompanhe as etapas do processamento: sigilo de dados pessoais, extração de metadados processuais e confronto com precedentes semelhantes do juízo.
-                        </p>
+
+                        <div class="workspace-hero-context">
+                            <span class="workspace-hero-note">
+                                Barreira LGPD local antes da IA · PDF individual ou lote CSV
+                            </span>
+                            <button type="button" class="btn btn-slate btn-sm" data-footer-tab="comparador">
+                                <span>Confrontar peças no Comparador →</span>
+                            </button>
+                        </div>
                     </div>
+                </div>
+
+                <div class="workspace-container">
 
                     <!-- Rastreador Sequencial Real das 6 Etapas -->
                     <ol id="petition-pipeline-tracker" class="pipeline-tracker" aria-label="Etapas do processamento da petição">
@@ -1562,9 +1581,6 @@
                         <!-- Coluna Direita: Estado Inicial Estruturado -->
                         <div id="result-empty-state" class="result-empty-card" role="region" aria-label="Aguardando envio de documento">
                             <div>
-                                <div class="section-kicker">
-                                    <span>Fluxo de Análise</span>
-                                </div>
                                 <h3 class="result-empty-title">
                                     Aguardando Envio de Petição
                                 </h3>
@@ -1725,15 +1741,27 @@
                 hidden
                 class="tab-panel"
             >
-                <div class="workspace-container">
-                    <div class="petition-header-grid">
+                <div class="workspace-hero-band">
+                    <div class="workspace-hero-grid">
                         <div>
-                            <h2 class="page-title">Comparador de Peças</h2>
+                            <h2 class="workspace-hero-title">Comparador de Peças</h2>
+                            <p class="workspace-hero-desc">
+                                Confronte a petição inicial com a contestação: pontos em que as partes concordam, divergem, fatos não impugnados (art. 341 do CPC) e fatos novos trazidos pela defesa (art. 350 do CPC), com referência histórica por tema.
+                            </p>
                         </div>
-                        <p class="petition-lead-note">
-                            Confronte a petição inicial com a contestação: pontos em que as partes concordam, divergem, fatos não impugnados (art. 341 do CPC) e fatos novos trazidos pela defesa (art. 350 do CPC), com referência histórica por tema.
-                        </p>
+
+                        <div class="workspace-hero-context">
+                            <span class="workspace-hero-note">
+                                Saneamento art. 357 do CPC · Split-view sincronizado por página
+                            </span>
+                            <button type="button" class="btn btn-slate btn-sm" data-footer-tab="upload">
+                                <span>Analisar petição individual →</span>
+                            </button>
+                        </div>
                     </div>
+                </div>
+
+                <div class="workspace-container">
 
                     <section class="card comparador-demo-card" aria-labelledby="comparador-demo-titulo">
                         <div>
@@ -1814,7 +1842,7 @@
                                         <span class="badge-editorial" id="badge-comparador-cnj">CNJ: Não identificado</span>
                                         <span class="badge-editorial" id="badge-comparador-motor"></span>
                                     </div>
-                                    <h3 class="card-title" style="margin-top: 6px;">Síntese Geral da Controvérsia</h3>
+                                    <h3 class="card-title comparador-summary-title">Síntese Geral da Controvérsia</h3>
                                 </div>
                                 <div class="comparador-score-box">
                                     <span class="score-label">Média das estimativas (autor)</span>
@@ -1920,6 +1948,7 @@
                     <button type="button" class="footer-link-btn" data-footer-tab="historico">Pesquisa Jurisprudencial</button>
                     <button type="button" class="footer-link-btn" data-footer-tab="dashboard">Análise Jurimétrica</button>
                     <button type="button" class="footer-link-btn" data-footer-tab="upload">Análise de Petição</button>
+                    <button type="button" class="footer-link-btn" data-footer-tab="comparador">Comparador de Peças</button>
                     <button type="button" class="footer-link-btn" data-footer-action="methodology">Sobre os dados e privacidade</button>
                 </nav>
             </div>
@@ -2035,6 +2064,9 @@
     <dialog id="julgado-modal" class="modal-dialog account-dialog julgado-dialog" aria-labelledby="julgado-titulo">
         <div class="modal-header">
             <h2 id="julgado-titulo" class="serif-heading modal-title">Cadastrar julgado</h2>
+            <button type="button" id="btn-close-julgado" class="btn btn-ghost btn-sm" aria-label="Fechar janela de cadastro de julgado">
+                Fechar
+            </button>
         </div>
         <form id="julgado-form" class="modal-body" method="post" autocomplete="off">
             <div class="julgado-campos">
@@ -2081,7 +2113,10 @@
                 <textarea class="control-input" id="julgado-resumo" name="resumo" rows="4" required minlength="10"></textarea>
             </div>
             <section class="julgado-previa" aria-labelledby="julgado-previa-titulo">
-                <h3 id="julgado-previa-titulo">Prévia de anonimização</h3>
+                <div class="julgado-previa-header">
+                    <h3 id="julgado-previa-titulo">Prévia de anonimização</h3>
+                    <span class="badge-editorial badge-lgpd">LGPD</span>
+                </div>
                 <p class="account-hint">A prévia é atualizada pelo servidor enquanto você digita, sem gravar o rascunho.</p>
                 <p id="julgado-previa-status" class="account-hint" role="status"></p>
                 <div id="julgado-previa-conteudo" hidden>
@@ -2147,7 +2182,8 @@
             </button>
             <button type="button" id="btn-switch-to-register" class="btn btn-secondary">Criar conta</button>
         </form>
-        <form id="demo-access-form" class="modal-body">
+        <form id="demo-access-form" class="modal-body demo-access-section">
+            <span class="demo-access-kicker">Acesso rápido · Convidado PRO</span>
             <div class="field-group">
                 <label for="demo-invite-code" class="field-label">É convidado da demonstração? Digite o código da reunião</label>
                 <input

@@ -86,6 +86,9 @@ export function configurarFormularioJulgado({ obterDetalhes, aoSalvar }) {
         if (detalhes) abrir(detalhes);
     });
     botaoCancelar?.addEventListener("click", () => modal.close());
+    porId("btn-close-julgado")?.addEventListener("click", () => {
+        if (!salvando) modal.close();
+    });
     modal.addEventListener("cancel", (event) => {
         if (salvando) event.preventDefault();
     });
