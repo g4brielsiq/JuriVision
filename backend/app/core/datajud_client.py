@@ -49,6 +49,17 @@ SIGLA_TO_ALIAS_MAP = {
 
 NAO_INFORMADO = "Não informado pelo DataJud"
 
+DATAJUD_SOURCE_FIELDS = [
+    "numeroProcesso",
+    "tribunal",
+    "classe",
+    "assuntos",
+    "orgaoJulgador",
+    "dataAjuizamento",
+    "grau",
+    "movimentos",
+]
+
 # Desfecho pelos códigos de movimento da Tabela Processual Unificada (TPU/CNJ)
 DESFECHO_POR_CODIGO_TPU = {
     219: "Procedente",  # Procedência
@@ -119,18 +130,31 @@ class DataJudClient:
 
     @classmethod
     async def _post_search(cls, url: str, payload: dict) -> httpx.Response:
-        """POST na API Pública com uma nova tentativa curta quando o CNJ responde 429 (sobrecarga)."""
+        """POST na API Pública com retentativa curta em picos 429/502/503/504 ou timeout."""
         headers = {
             "Authorization": f"APIKey {settings.DATAJUD_API_KEY}",
             "Content-Type": "application/json",
             "User-Agent": "JuriVision-Client/1.0",
         }
-        async with httpx.AsyncClient(timeout=settings.DATAJUD_TIMEOUT_SECONDS) as client:
-            response = await client.post(url, json=payload, headers=headers)
-            if response.status_code == 429:
-                await asyncio.sleep(2)
-                response = await client.post(url, json=payload, headers=headers)
-            return response
+        per_try_timeout = min(max(float(settings.DATAJUD_TIMEOUT_SECONDS), 5.0), 15.0)
+        backoffs = (0.8, 1.6)
+        last_exc: Optional[Exception] = None
+
+        async with httpx.AsyncClient(timeout=per_try_timeout) as client:
+            for attempt in range(len(backoffs) + 1):
+                try:
+                    response = await client.post(url, json=payload, headers=headers)
+                    if response.status_code not in (429, 502, 503, 504) or attempt >= len(backoffs):
+                        return response
+                except httpx.TimeoutException as exc:
+                    last_exc = exc
+                    if attempt >= len(backoffs):
+                        raise
+                await asyncio.sleep(backoffs[attempt])
+
+        if last_exc is not None:
+            raise last_exc
+        raise httpx.ReadTimeout("Tempo limite ao consultar o DataJud.")
 
     @staticmethod
     def _descrever_falha(status_code: Optional[int], exc: Optional[Exception] = None) -> str:
@@ -160,11 +184,14 @@ class DataJudClient:
         alias = cls.resolve_alias_tribunal(numero_processo)
         url = f"{settings.DATAJUD_BASE_URL.rstrip('/')}/{alias}/_search"
         payload = {
+            "size": 1,
+            "track_total_hits": False,
+            "_source": DATAJUD_SOURCE_FIELDS,
             "query": {
                 "match": {
                     "numeroProcesso": clean_digits if len(clean_digits) == 20 else numero_processo
                 }
-            }
+            },
         }
 
         motivo_falha: Optional[str] = None
@@ -325,8 +352,9 @@ class DataJudClient:
 
         payload = {
             "size": max(1, min(limite, 20)),
+            "track_total_hits": False,
+            "_source": DATAJUD_SOURCE_FIELDS,
             "query": consulta,
-            "sort": [{"dataAjuizamento": {"order": "desc"}}],
         }
 
         try:

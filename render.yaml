@@ -52,7 +52,11 @@ services:
         value: "false"
       - key: GEMINI_API_KEY
         sync: false
+      - key: GEMINI_MODEL
+        value: gemini-3.5-flash-lite
+      - key: GEMINI_TIMEOUT_SECONDS
+        value: "25.0"
       - key: DATAJUD_API_KEY
         value: cDZHYzlZa0JadVREZDJCendQbXY6SkJlTzNjLV9TRENyQk1RdnFKZGRQdw==
       - key: DATAJUD_TIMEOUT_SECONDS
-        value: "8.0"
+        value: "18.0"

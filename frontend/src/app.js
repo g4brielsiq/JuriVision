@@ -26,6 +26,7 @@ import {
     fetchUsuarioAtual,
     getApiBaseUrl,
     getAuthHeader,
+    importarProcessoDatajud,
     loginAdvogado,
     logoutAdvogado,
     registerAdvogado,
@@ -89,6 +90,32 @@ const DEFAULT_FREE_PLAN = {
 };
 
 let abrirContaModal = null;
+let resetarComparadorEstado = null;
+
+function limparEstadoSessaoUsuario() {
+    resetarFluxoUpload();
+    resetarComparadorEstado?.();
+
+    const fBusca = document.getElementById("filtro-busca");
+    const fTema = document.getElementById("filtro-tema");
+    const fJuiz = document.getElementById("filtro-juiz");
+    const fOrdem = document.getElementById("filtro-ordenacao");
+    const fCol = document.getElementById("filtro-colecao");
+    if (fBusca) fBusca.value = "";
+    if (fTema) fTema.value = "";
+    if (fJuiz) fJuiz.value = "";
+    if (fOrdem) fOrdem.value = "recentes";
+    if (fCol) fCol.value = "todas";
+    state.currentPage = 1;
+    renderizarChipsFiltrosAtivos?.();
+
+    document.getElementById("datajud-result-box")?.classList.add("hidden");
+    const btnImportarDj = document.getElementById("btn-importar-datajud");
+    if (btnImportarDj) {
+        delete btnImportarDj.dataset.numeroProcesso;
+        btnImportarDj.classList.add("hidden");
+    }
+}
 
 function solicitarLoginSeNecessario(mensagem = "Entre na conta ou informe o código da reunião para continuar.") {
     showToast(mensagem);
@@ -452,6 +479,17 @@ function escapeHtml(value) {
     return String(value ?? "").replace(/[&<>"']/g, (character) => entities[character]);
 }
 
+function classeBadgeResultado(resultado) {
+    const norm = String(resultado || "")
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase()
+        .trim();
+    if (norm === "improcedente") return "badge-unfavorable";
+    if (!norm || norm === "em analise" || norm === "pendente") return "badge-neutral";
+    return "badge-favorable";
+}
+
 function aplicarFiltroPesquisaENavegar({ tema = "", juiz = "" }) {
     const selectTema = document.getElementById("filtro-tema");
     const selectJuiz = document.getElementById("filtro-juiz");
@@ -587,12 +625,12 @@ function renderizarGraficos(metricas) {
     );
 
     const itensRosca = [
-        { label: "Procedentes", count: dist.procedentes, color: "#185A43" },
-        { label: "Acordos", count: dist.acordos, color: "#2B598A" },
-        { label: "Improcedentes", count: dist.improcedentes, color: "#C2555E" },
+        { label: "Procedentes", count: dist.procedentes, color: "#14532D" },
+        { label: "Acordos", count: dist.acordos, color: "#000000" },
+        { label: "Improcedentes", count: dist.improcedentes, color: "#B91C1C" },
     ];
     if (dist.em_analise > 0) {
-        itensRosca.push({ label: "Em análise", count: dist.em_analise, color: "#94A3B8" });
+        itensRosca.push({ label: "Em análise", count: dist.em_analise, color: "#A3A3A3" });
     }
 
     const legendContainer = document.getElementById("resultados-legend-list");
@@ -628,13 +666,13 @@ function renderizarGraficos(metricas) {
     const prefersReducedMotion =
         window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches ?? false;
     const v1Tooltip = {
-        backgroundColor: "#142233",
+        backgroundColor: "#000000",
         titleColor: "#FFFFFF",
         bodyColor: "#FFFFFF",
-        cornerRadius: 6,
+        cornerRadius: 10,
         padding: 10,
-        titleFont: { family: "Source Sans 3", size: 12.5, weight: "600" },
-        bodyFont: { family: "Source Sans 3", size: 12 },
+        titleFont: { family: "Inter", size: 12.5, weight: "600" },
+        bodyFont: { family: "Inter", size: 12 },
     };
 
     const canvasResultados = document.getElementById("chartResultados");
@@ -650,11 +688,11 @@ function renderizarGraficos(metricas) {
                 ctx.save();
                 ctx.textAlign = "center";
                 ctx.textBaseline = "middle";
-                ctx.fillStyle = "#142233";
-                ctx.font = '600 26px "Lora", Georgia, serif';
+                ctx.fillStyle = "#000000";
+                ctx.font = '600 28px "EB Garamond", Georgia, serif';
                 ctx.fillText(String(totalResultados), centerX, centerY - 8);
-                ctx.fillStyle = "#4B5B6E";
-                ctx.font = '500 12px "Source Sans 3", sans-serif';
+                ctx.fillStyle = "#444444";
+                ctx.font = '500 12px "Inter", sans-serif';
                 ctx.fillText(totalResultados === 1 ? "julgado" : "julgados", centerX, centerY + 14);
                 ctx.restore();
             },
@@ -668,7 +706,7 @@ function renderizarGraficos(metricas) {
                 datasets: [
                     {
                         data: roscaVazia ? [1] : itensRosca.map((i) => i.count),
-                        backgroundColor: roscaVazia ? ["#E2E8F0"] : itensRosca.map((i) => i.color),
+                        backgroundColor: roscaVazia ? ["#E5E5E5"] : itensRosca.map((i) => i.color),
                         borderColor: "#FFFFFF",
                         borderWidth: 2,
                         hoverOffset: roscaVazia ? 0 : 4,
@@ -727,15 +765,15 @@ function renderizarGraficos(metricas) {
                     {
                         label: isPct ? "Favoráveis (%)" : "Favoráveis (Procedentes / Acordos)",
                         data: dadosFav,
-                        backgroundColor: isPct ? "#185A43" : "#20364A",
-                        borderRadius: 4,
+                        backgroundColor: isPct ? "#14532D" : "#000000",
+                        borderRadius: 6,
                         barThickness: 22,
                     },
                     {
                         label: isPct ? "Improcedentes (%)" : "Improcedentes",
                         data: dadosImpr,
-                        backgroundColor: isPct ? "#D7DFE8" : "#CBD5E1",
-                        borderRadius: 4,
+                        backgroundColor: isPct ? "#D4D4D4" : "#C6C6C6",
+                        borderRadius: 6,
                         barThickness: 22,
                     },
                 ],
@@ -765,8 +803,8 @@ function renderizarGraficos(metricas) {
                         labels: {
                             boxWidth: 10,
                             boxHeight: 10,
-                            color: "#4B5B6E",
-                            font: { size: 12, family: "Source Sans 3" },
+                            color: "#444444",
+                            font: { size: 12, family: "Inter" },
                         },
                     },
                     tooltip: {
@@ -794,10 +832,10 @@ function renderizarGraficos(metricas) {
                         beginAtZero: true,
                         max: isPct ? 100 : undefined,
                         border: { display: false },
-                        grid: { color: "#E6ECF2" },
+                        grid: { color: "#E5E5E5" },
                         ticks: {
                             stepSize: isPct ? 25 : 1,
-                            color: "#4B5B6E",
+                            color: "#444444",
                             font: { size: 11, family: "IBM Plex Mono" },
                             callback(val) {
                                 return isPct ? `${val}%` : val;
@@ -806,8 +844,8 @@ function renderizarGraficos(metricas) {
                         title: {
                             display: true,
                             text: isPct ? "Proporção (%)" : "Nº de decisões",
-                            color: "#4B5B6E",
-                            font: { size: 11.5, family: "Source Sans 3" },
+                            color: "#444444",
+                            font: { size: 11.5, family: "Inter" },
                         },
                     },
                     y: {
@@ -817,8 +855,8 @@ function renderizarGraficos(metricas) {
                         ticks: {
                             autoSkip: false,
                             padding: 8,
-                            color: "#142233",
-                            font: { size: 12, family: "Source Sans 3", weight: "600" },
+                            color: "#000000",
+                            font: { size: 12, family: "Inter", weight: "600" },
                         },
                     },
                 },
@@ -843,8 +881,8 @@ function renderizarGraficos(metricas) {
                     {
                         label: isTaxa ? "Taxa favorável (%)" : "Julgados no acervo",
                         data: temasLista.map((t) => (isTaxa ? t.taxa_favoravel : t.total)),
-                        backgroundColor: isTaxa ? "#185A43" : "#20364A",
-                        borderRadius: 4,
+                        backgroundColor: isTaxa ? "#14532D" : "#000000",
+                        borderRadius: 6,
                         barThickness: 20,
                     },
                 ],
@@ -890,10 +928,10 @@ function renderizarGraficos(metricas) {
                         beginAtZero: true,
                         max: isTaxa ? 100 : undefined,
                         border: { display: false },
-                        grid: { color: "#E6ECF2" },
+                        grid: { color: "#E5E5E5" },
                         ticks: {
                             stepSize: isTaxa ? 25 : 1,
-                            color: "#4B5B6E",
+                            color: "#444444",
                             font: { size: 11, family: "IBM Plex Mono" },
                             callback(val) {
                                 return isTaxa ? `${val}%` : val;
@@ -902,8 +940,8 @@ function renderizarGraficos(metricas) {
                         title: {
                             display: true,
                             text: isTaxa ? "Taxa favorável (%)" : "Quantidade de julgados",
-                            color: "#4B5B6E",
-                            font: { size: 11.5, family: "Source Sans 3" },
+                            color: "#444444",
+                            font: { size: 11.5, family: "Inter" },
                         },
                     },
                     y: {
@@ -912,8 +950,8 @@ function renderizarGraficos(metricas) {
                         ticks: {
                             autoSkip: false,
                             padding: 10,
-                            color: "#142233",
-                            font: { size: 12, family: "Source Sans 3", weight: "600" },
+                            color: "#000000",
+                            font: { size: 12, family: "Inter", weight: "600" },
                         },
                     },
                 },
@@ -1038,9 +1076,7 @@ async function carregarPrecedentesRecentesOverview({ tema = "", juiz = "" } = {}
 
     tbody.innerHTML = itens
         .map((item) => {
-            const resLower = (item.resultado || "").toLowerCase();
-            const badgeClass =
-                resLower === "improcedente" ? "badge-unfavorable" : "badge-favorable";
+            const badgeClass = classeBadgeResultado(item.resultado);
 
             return `
             <tr>
@@ -1289,9 +1325,7 @@ function renderizarListaDecisoes(itens, { apiLoaded = state.lastApiLoaded, hasAc
     if (cardsContainer) {
         cardsContainer.innerHTML = itens
             .map((item) => {
-                const resLower = (item.resultado || "").toLowerCase();
-                const badgeClass =
-                    resLower === "improcedente" ? "badge-unfavorable" : "badge-favorable";
+                const badgeClass = classeBadgeResultado(item.resultado);
                 const isSaved = state.savedDecisions.has(item.id_processo);
                 const dataJulg = formatarDataJulgamento(item.data_julgamento);
                 const comarca = item.comarca || "Acervo Judicial";
@@ -1361,9 +1395,7 @@ function renderizarListaDecisoes(itens, { apiLoaded = state.lastApiLoaded, hasAc
     if (tbody) {
         tbody.innerHTML = itens
             .map((item) => {
-                const resLower = (item.resultado || "").toLowerCase();
-                const badgeClass =
-                    resLower === "improcedente" ? "badge-unfavorable" : "badge-favorable";
+                const badgeClass = classeBadgeResultado(item.resultado);
                 const dataJulg = formatarDataJulgamento(item.data_julgamento);
 
                 return `
@@ -1843,6 +1875,16 @@ function exibirResultadoDataJud(data) {
     }
 
     document.getElementById("dj-mensagem-status").textContent = data.mensagem || "";
+    const btnImportar = document.getElementById("btn-importar-datajud");
+    if (btnImportar) {
+        if (data.fonte === "datajud_api" && data.sucesso && data.numero_processo) {
+            btnImportar.dataset.numeroProcesso = data.numero_processo;
+            btnImportar.classList.remove("hidden");
+        } else {
+            delete btnImportar.dataset.numeroProcesso;
+            btnImportar.classList.add("hidden");
+        }
+    }
     box.classList.remove("hidden");
     box.scrollIntoView({ behavior: "smooth", block: "nearest" });
 }
@@ -1873,6 +1915,33 @@ async function dispararConsultaDataJud() {
             return;
         }
         showToast(`Consulta ao DataJud: ${err.message}`);
+    }
+}
+
+async function dispararImportacaoProcessoDataJud() {
+    const btnImportar = document.getElementById("btn-importar-datajud");
+    const numeroCnj = (btnImportar?.dataset?.numeroProcesso || "").trim();
+    if (!numeroCnj) return;
+
+    if (btnImportar) btnImportar.disabled = true;
+    showToast(`Importando processo ${numeroCnj} do DataJud para o seu acervo...`);
+    announceStatus("Importando processo do DataJud para o acervo...");
+
+    try {
+        const detalhes = await importarProcessoDatajud(numeroCnj);
+        await carregarFiltrosDinamicos();
+        await carregarBaseConhecimento(1);
+        carregarDashboard();
+        showToast(`Processo ${detalhes.metadados_extraidos?.numero_processo || numeroCnj} salvo no seu acervo.`);
+        announceStatus("Processo do DataJud importado com sucesso.");
+    } catch (err) {
+        if (err && err.status === 401) {
+            solicitarLoginSeNecessario("Entre com sua conta ou código da reunião para importar processos do DataJud.");
+            return;
+        }
+        showToast(`Importação DataJud: ${err.message}`);
+    } finally {
+        if (btnImportar) btnImportar.disabled = false;
     }
 }
 
@@ -2027,6 +2096,11 @@ function mostrarLanding() {
 }
 
 function mostrarWorkspace(tabId = state.selectedLandingGoal || "historico") {
+    if (!state.currentUser?.authenticated) {
+        state.selectedLandingGoal = tabId;
+        solicitarLoginSeNecessario("Entre com sua conta ou digite o código da reunião para acessar a plataforma.");
+        return;
+    }
     // ?intro=1 deixa a intro terminar mesmo para quem já está logado (demonstração)
     if (!window.__jvIntroForcada) encerrarIntroMarca();
     state.viewMode = "workspace";
@@ -2550,18 +2624,37 @@ function configurarModais() {
         registerSubmit.disabled = true;
         mostrarFeedback(registerFeedback, "Criando conta…");
         try {
+            const senhaCadastrada = payload.senha;
             const usuario = await registerAdvogado(payload);
             registerForm.reset();
             mostrarFeedback(registerFeedback, "");
-            if (accountDialog.open && registerForm.hidden) {
-                showToast("Conta criada. Entre com o e-mail cadastrado.");
+            try {
+                const res = await loginAdvogado(usuario.email, senhaCadastrada);
+                state.currentUser = {
+                    ...res.usuario,
+                    authenticated: true,
+                    token: res.access_token,
+                };
+                state.savedDecisions = loadSavedIds(res.usuario.id);
+                updateSavedCounterUI();
+                atualizarPerfilSidebar(res.usuario);
+                if (accountDialog.open) accountDialog.close();
+                limparEstadoSessaoUsuario();
+                showToast(`Conta criada! Bem-vindo(a), ${res.usuario.nome}.`);
+                await carregarStatusPlano();
+                mostrarWorkspace(state.selectedLandingGoal || "historico");
                 return;
+            } catch (_) {
+                if (accountDialog.open && registerForm.hidden) {
+                    showToast("Conta criada. Entre com o e-mail cadastrado.");
+                    return;
+                }
+                loginEmail.value = usuario.email;
+                loginSenha.value = "";
+                if (accountDialog.open) abrirConta(false, true);
+                mostrarFeedback(loginFeedback, "Conta criada. Entre com sua senha.");
+                if (!accountDialog.open) showToast("Conta criada. Acesse sua conta para entrar.");
             }
-            loginEmail.value = usuario.email;
-            loginSenha.value = "";
-            if (accountDialog.open) abrirConta(false, true);
-            mostrarFeedback(loginFeedback, "Conta criada. Entre com sua senha.");
-            if (!accountDialog.open) showToast("Conta criada. Acesse sua conta para entrar.");
         } catch (err) {
             const mensagem = err instanceof TypeError
                 ? "Não foi possível conectar ao servidor. Tente novamente."
@@ -2594,6 +2687,7 @@ function configurarModais() {
             mostrarFeedback(loginFeedback, "");
             showToast(`Bem-vindo(a), ${res.usuario.nome}.`);
             if (accountDialog.open && !loginForm.hidden) accountDialog.close();
+            limparEstadoSessaoUsuario();
             await carregarStatusPlano();
             mostrarWorkspace(state.selectedLandingGoal || "historico");
         } catch (err) {
@@ -2629,6 +2723,7 @@ function configurarModais() {
             mostrarFeedback(demoAccessFeedback, "");
             showToast(`Acesso convidado PRO liberado: ${res.usuario.nome}.`);
             if (accountDialog.open) accountDialog.close();
+            limparEstadoSessaoUsuario();
             await carregarStatusPlano();
             mostrarWorkspace(state.selectedLandingGoal || "historico");
         } catch (err) {
@@ -2657,7 +2752,7 @@ function configurarModais() {
         mostrarFeedback(loginFeedback, "");
         if (accountDialog.open) accountDialog.close();
         fecharDrawerProcesso();
-        carregarFiltrosDinamicos();
+        limparEstadoSessaoUsuario();
         mostrarLanding();
         showToast("Sessão encerrada.");
     });
@@ -2839,6 +2934,29 @@ function setupComparadorInteractions() {
         btnDemo.disabled = processando;
         selectDemo.disabled = processando;
     }
+
+    resetarComparadorEstado = () => {
+        fileInicial = null;
+        fileContestacao = null;
+        processando = false;
+        tesesAtuais = [];
+        teseSelecionada = null;
+        formComparador?.reset();
+        if (infoInicial) infoInicial.textContent = "Nenhum arquivo selecionado";
+        if (infoContestacao) infoContestacao.textContent = "Nenhum arquivo selecionado";
+        if (statusFeedback) statusFeedback.textContent = "";
+        if (statusDemo) statusDemo.textContent = "";
+        if (feedbackFiltro) feedbackFiltro.textContent = "";
+        guiaDemo?.classList.add("hidden");
+        resultados?.classList.add("hidden");
+        const feedTeses = document.getElementById("feed-teses-comparacao");
+        if (feedTeses) feedTeses.replaceChildren();
+        const colInit = document.getElementById("texto-peticao-inicial");
+        if (colInit) colInit.replaceChildren();
+        const colCont = document.getElementById("texto-contestacao");
+        if (colCont) colCont.replaceChildren();
+        atualizarEstadoBotao();
+    };
 
     for (const [id, caso] of Object.entries(casosComparador)) {
         selectDemo.add(new Option(caso.titulo, id));
@@ -3340,6 +3458,7 @@ async function initApp() {
     
     // Consulta Oficial e Sincronização em Lote DataJud (CNJ)
     document.getElementById("btn-consultar-datajud")?.addEventListener("click", dispararConsultaDataJud);
+    document.getElementById("btn-importar-datajud")?.addEventListener("click", dispararImportacaoProcessoDataJud);
     document.getElementById("btn-sincronizar-datajud")?.addEventListener("click", dispararSincronizacaoDataJud);
     document.getElementById("btn-fechar-datajud")?.addEventListener("click", () => {
         document.getElementById("datajud-result-box")?.classList.add("hidden");

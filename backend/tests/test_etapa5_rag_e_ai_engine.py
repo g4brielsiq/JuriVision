@@ -402,3 +402,70 @@ def test_etapa5_upload_pdf_end_to_end_com_rag_gemini(client: TestClient):
     assert body["analise_preditiva"]["casos_similares_encontrados"] >= 1
     assert "321.654.987-00" not in body["resumo_nlp"]
     assert "Oliveira" not in body["metadados_extraidos"]["partes_anonimizadas"]["autor"]
+
+
+def test_etapa5_gemini_rag_faz_failover_automatico_em_503():
+    """Se o modelo principal responder HTTP 503, analyze_document faz failover para o próximo candidato."""
+    GeminiAIAdapter.clear_cache()
+    called_urls: list[str] = []
+
+    def _fake_post(self, url, **kwargs):
+        called_urls.append(url)
+        if "gemini-3.5-flash-lite" in url:
+            return httpx.Response(
+                503,
+                json={"error": {"code": 503, "message": "Service Unavailable"}},
+                request=httpx.Request("POST", url),
+            )
+        return httpx.Response(
+            200,
+            json={
+                "candidates": [
+                    {
+                        "content": {
+                            "parts": [
+                                {
+                                    "text": (
+                                        '{"resumo_nlp": "Failover bem-sucedido para modelo reserva.", '
+                                        '"tese_recomendada": "Súmula 479/STJ.", '
+                                        '"probabilidade_ajustada": 0.84, '
+                                        '"tendencia_juiz": "Favorável conforme precedentes."}'
+                                    )
+                                }
+                            ]
+                        }
+                    }
+                ]
+            },
+            request=httpx.Request("POST", url),
+        )
+
+    req = InternalAnalyzeRequest(
+        arquivo_nome="failover_503.pdf",
+        texto_bruto="Ação indenizatória por fraude bancária eletrônica em conta corrente.",
+        contexto_historico=ContextoHistoricoSchema(
+            total_casos_similares=1,
+            taxa_favoravel_juiz=0.80,
+            tempo_medio_meses=6,
+            margem_confianca_calculada=0.15,
+            precedentes_similares=[_sample_precedents()[0]],
+        ),
+    )
+
+    custom_settings = replace(
+        settings,
+        AI_PROVIDER="gemini",
+        GEMINI_API_KEY="fake_failover_key",
+        GEMINI_MODEL="gemini-3.5-flash-lite",
+        GEMINI_TIMEOUT_SECONDS=10.0,
+    )
+    adapter = GeminiAIAdapter()
+    with patch.object(gateway_mod, "settings", custom_settings):
+        with patch.object(httpx.Client, "post", autospec=True, side_effect=_fake_post):
+            res = adapter.analyze_document(req)
+
+    assert len(called_urls) == 2
+    assert "gemini-3.5-flash-lite" in called_urls[0]
+    assert "gemini-flash-lite-latest" in called_urls[1]
+    assert res.analise_preditiva.provedor_ia == "gemini (gemini-flash-lite-latest)"
+    assert res.analise_preditiva.probabilidade_deferimento == 0.84

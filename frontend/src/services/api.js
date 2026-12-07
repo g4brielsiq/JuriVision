@@ -140,9 +140,7 @@ export async function registerAdvogado(payload) {
     if (typeof body.numero_oab === "string" && !body.numero_oab.trim()) {
         body.numero_oab = null;
     }
-    if (typeof body.codigo_convite === "string" && !body.codigo_convite.trim()) {
-        body.codigo_convite = null;
-    }
+    delete body.codigo_convite;
     const res = await fetch(`${getApiBaseUrl()}/api/v1/auth/register`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -154,7 +152,6 @@ export async function registerAdvogado(payload) {
             nome: "Informe um nome entre 2 e 150 caracteres.",
             email: "Informe um e-mail válido de até 150 caracteres.",
             numero_oab: "Informe a OAB no formato número/UF, como 54321/AL, ou deixe em branco se estudante/estagiário.",
-            codigo_convite: "Informe o código de convite da demonstração.",
             senha: "Informe uma senha entre 8 e 128 caracteres.",
         };
         const detail = data.detail;
@@ -385,6 +382,21 @@ export async function consultarProcessoDatajud(numeroProcesso) {
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
         throw buildHttpError(res, data, `Erro ao consultar metadados no DataJud (HTTP ${res.status}).`);
+    }
+    return data;
+}
+
+export async function importarProcessoDatajud(numeroProcesso) {
+    const res = await fetch(
+        `${getApiBaseUrl()}/api/v1/processos/datajud/${encodeURIComponent(numeroProcesso)}/importar`,
+        {
+            method: "POST",
+            headers: { ...getAuthHeader() },
+        },
+    );
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+        throw buildHttpError(res, data, `Erro ao importar processo do DataJud (HTTP ${res.status}).`);
     }
     return data;
 }

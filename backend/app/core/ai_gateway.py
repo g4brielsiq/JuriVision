@@ -1823,6 +1823,12 @@ class GeminiAIAdapter(AIGatewayPort):
     _MAX_CACHE_SIZE: int = 256
     _MAX_COMPARADOR_CACHE_SIZE: int = 64
     _quota_cooldown_until: float = 0.0
+    FALLBACK_RAG_MODELS = (
+        "gemini-3.5-flash-lite",
+        "gemini-flash-lite-latest",
+        "gemini-3.5-flash",
+    )
+    FALLBACK_COMPARADOR_MODELS = FALLBACK_RAG_MODELS
 
     def __init__(self) -> None:
         self._fallback = LocalDeterministicFallbackAdapter()
@@ -1896,10 +1902,6 @@ class GeminiAIAdapter(AIGatewayPort):
         if time.monotonic() < self.__class__._quota_cooldown_until:
             return base_resp
 
-        url = (
-            f"https://generativelanguage.googleapis.com/v1beta/models/"
-            f"{settings.GEMINI_MODEL}:generateContent"
-        )
         payload = {
             "systemInstruction": {"parts": [{"text": system_instruction}]},
             "contents": [{"parts": [{"text": prompt}]}],
@@ -1908,60 +1910,95 @@ class GeminiAIAdapter(AIGatewayPort):
                 "responseMimeType": "application/json",
             },
         }
+        modelos_candidatos = list(dict.fromkeys([settings.GEMINI_MODEL, *self.FALLBACK_RAG_MODELS]))[:3]
+        per_try_timeout = min(max(settings.GEMINI_TIMEOUT_SECONDS, 4.0), 12.0)
+        saw_429 = False
+        all_429 = True
 
         try:
-            with httpx.Client(timeout=settings.GEMINI_TIMEOUT_SECONDS) as client:
-                res = client.post(url, headers={"x-goog-api-key": api_key}, json=payload)
-                if res.status_code == 429:
-                    self.__class__._quota_cooldown_until = time.monotonic() + 60.0
-                if res.status_code == 200:
-                    data = res.json()
-                    candidates = data.get("candidates", [])
-                    if candidates:
-                        parts = candidates[0].get("content", {}).get("parts", [])
-                        if parts:
-                            raw_reply = parts[0].get("text", "").strip()
-                            if raw_reply.startswith("```"):
-                                raw_reply = re.sub(r"^```(?:json)?\s*", "", raw_reply)
-                                raw_reply = re.sub(r"\s*```$", "", raw_reply)
-                            parsed_json = json.loads(raw_reply)
-                            clean_resumo, extra_cpf_resumo, _ = AnonimizadorLGPD.sanitize_text(
-                                parsed_json.get("resumo_nlp", base_resp.resumo_nlp)
-                            )
-                            clean_tese, extra_cpf_tese, _ = AnonimizadorLGPD.sanitize_text(
-                                parsed_json.get("tese_recomendada", base_resp.analise_preditiva.tese_recomendada)
-                            )
-                            clean_tendencia, extra_cpf_tend, _ = AnonimizadorLGPD.sanitize_text(
-                                parsed_json.get("tendencia_juiz", base_resp.analise_preditiva.tendencia_juiz)
-                            )
-                            prob = float(
-                                parsed_json.get(
-                                    "probabilidade_ajustada",
-                                    base_resp.analise_preditiva.probabilidade_deferimento,
+            with httpx.Client(timeout=per_try_timeout) as client:
+                for modelo in modelos_candidatos:
+                    url = f"https://generativelanguage.googleapis.com/v1beta/models/{modelo}:generateContent"
+                    try:
+                        res = client.post(url, headers={"x-goog-api-key": api_key}, json=payload)
+                    except httpx.TimeoutException as exc:
+                        all_429 = False
+                        logger.warning(
+                            "Timeout no modelo Gemini (%s: %s). Tentando próximo modelo...",
+                            modelo,
+                            exc.__class__.__name__,
+                        )
+                        continue
+
+                    if res.status_code == 200:
+                        all_429 = False
+                        data = res.json()
+                        candidates = data.get("candidates", [])
+                        if candidates:
+                            parts = candidates[0].get("content", {}).get("parts", [])
+                            if parts:
+                                raw_reply = parts[0].get("text", "").strip()
+                                if raw_reply.startswith("```"):
+                                    raw_reply = re.sub(r"^```(?:json)?\s*", "", raw_reply)
+                                    raw_reply = re.sub(r"\s*```$", "", raw_reply)
+                                parsed_json = json.loads(raw_reply)
+                                clean_resumo, extra_cpf_resumo, _ = AnonimizadorLGPD.sanitize_text(
+                                    parsed_json.get("resumo_nlp", base_resp.resumo_nlp)
                                 )
-                            )
-                            prob = round(max(min(prob, 0.95), 0.15), 2)
-                            extra_cpf = extra_cpf_resumo + extra_cpf_tese + extra_cpf_tend
+                                clean_tese, extra_cpf_tese, _ = AnonimizadorLGPD.sanitize_text(
+                                    parsed_json.get("tese_recomendada", base_resp.analise_preditiva.tese_recomendada)
+                                )
+                                clean_tendencia, extra_cpf_tend, _ = AnonimizadorLGPD.sanitize_text(
+                                    parsed_json.get("tendencia_juiz", base_resp.analise_preditiva.tendencia_juiz)
+                                )
+                                prob = float(
+                                    parsed_json.get(
+                                        "probabilidade_ajustada",
+                                        base_resp.analise_preditiva.probabilidade_deferimento,
+                                    )
+                                )
+                                prob = round(max(min(prob, 0.95), 0.15), 2)
+                                extra_cpf = extra_cpf_resumo + extra_cpf_tese + extra_cpf_tend
 
-                            cached_entry = {
-                                "resumo_nlp": clean_resumo,
-                                "prob": prob,
-                                "tese_recomendada": clean_tese,
-                                "tendencia_juiz": clean_tendencia,
-                                "provedor_ia": f"gemini ({settings.GEMINI_MODEL})",
-                                "extra_cpf": extra_cpf,
-                            }
-                            if len(self._rag_cache) >= self._MAX_CACHE_SIZE:
-                                oldest_key = next(iter(self._rag_cache))
-                                self._rag_cache.pop(oldest_key, None)
-                            self._rag_cache[cache_key] = cached_entry
+                                cached_entry = {
+                                    "resumo_nlp": clean_resumo,
+                                    "prob": prob,
+                                    "tese_recomendada": clean_tese,
+                                    "tendencia_juiz": clean_tendencia,
+                                    "provedor_ia": f"gemini ({modelo})",
+                                    "extra_cpf": extra_cpf,
+                                }
+                                if len(self._rag_cache) >= self._MAX_CACHE_SIZE:
+                                    oldest_key = next(iter(self._rag_cache))
+                                    self._rag_cache.pop(oldest_key, None)
+                                self._rag_cache[cache_key] = cached_entry
 
-                            return self._apply_rag_payload(base_resp, cached_entry)
+                                return self._apply_rag_payload(base_resp, cached_entry)
+                        logger.warning("Modelo Gemini (%s) retornou resposta sem conteúdo utilizável.", modelo)
+                        continue
 
-                logger.warning(
-                    "Gemini API retornou status %d. Acionando fallback determinístico local.",
-                    res.status_code,
-                )
+                    if res.status_code == 429:
+                        saw_429 = True
+                    else:
+                        all_429 = False
+
+                    if res.status_code in (404, 429, 500, 502, 503):
+                        logger.warning(
+                            "Modelo Gemini (%s) retornou HTTP %d. Tentando próximo modelo...",
+                            modelo,
+                            res.status_code,
+                        )
+                        continue
+
+                    logger.warning(
+                        "Gemini API retornou status %d em %s. Acionando fallback determinístico local.",
+                        res.status_code,
+                        modelo,
+                    )
+                    break
+
+            if saw_429 and all_429:
+                self.__class__._quota_cooldown_until = time.monotonic() + 60.0
         except Exception as exc:
             logger.info(
                 "Chamada ao Gemini API não concluída (%s). Acionando fallback determinístico local (ADR-002).",
@@ -1969,12 +2006,6 @@ class GeminiAIAdapter(AIGatewayPort):
             )
 
         return base_resp
-
-    FALLBACK_COMPARADOR_MODELS = (
-        "gemini-2.5-flash",
-        "gemini-2.5-flash-lite",
-        "gemini-2.0-flash",
-    )
 
     def comparar_pecas(
         self,
@@ -2032,13 +2063,22 @@ class GeminiAIAdapter(AIGatewayPort):
             },
         }
 
-        modelos_candidatos = list(dict.fromkeys([settings.GEMINI_MODEL, *self.FALLBACK_COMPARADOR_MODELS]))[:2]
+        modelos_candidatos = list(dict.fromkeys([settings.GEMINI_MODEL, *self.FALLBACK_COMPARADOR_MODELS]))[:3]
+        per_try_timeout = min(max(settings.GEMINI_TIMEOUT_SECONDS, 4.0), 12.0)
 
         try:
-            with httpx.Client(timeout=settings.GEMINI_TIMEOUT_SECONDS) as client:
+            with httpx.Client(timeout=per_try_timeout) as client:
                 for modelo in modelos_candidatos:
                     url = f"https://generativelanguage.googleapis.com/v1beta/models/{modelo}:generateContent"
-                    res = client.post(url, headers={"x-goog-api-key": api_key}, json=payload)
+                    try:
+                        res = client.post(url, headers={"x-goog-api-key": api_key}, json=payload)
+                    except httpx.TimeoutException as exc:
+                        logger.warning(
+                            "Timeout no comparador Gemini (%s: %s). Tentando próximo modelo...",
+                            modelo,
+                            exc.__class__.__name__,
+                        )
+                        continue
                     if res.is_success:
                         data = res.json()
                         for candidate in data.get("candidates", []):

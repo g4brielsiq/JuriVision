@@ -113,10 +113,9 @@ def register_advogado(
     request: Request,
     db: Session = Depends(get_db),
 ) -> RegisterResponse:
-    """Cria a conta do participante (OAB opcional para estudantes/estagiários) e retorna seus dados públicos."""
+    """Cria a conta do participante (OAB e código de convite não obrigatórios) e retorna seus dados públicos."""
     client_ip = get_client_ip(request)
     check_rate_limit("auth_register_ip", client_ip, max_requests=20, window_seconds=300)
-    _validar_codigo_convite(payload.codigo_convite, exigir_sempre=False)
 
     verificar_conflito_cadastro(db, payload)
     novo_usuario = Usuario(
