@@ -18,9 +18,27 @@ from app.main import app
 from app.models.entities import AnalisePreditiva, Processo
 
 
-@pytest.fixture
+@pytest.fixture(scope="module")
 def client():
-    return TestClient(app)
+    with TestClient(app) as test_client:
+        uid = uuid.uuid4().hex[:8]
+        email = f"presumidos-{uid}@example.com"
+        reg = test_client.post(
+            "/api/v1/auth/register",
+            json={
+                "nome": "Tester Presumidos",
+                "email": email,
+                "senha": "SenhaTeste2026!",
+            },
+        )
+        assert reg.status_code == 201, reg.text
+        login = test_client.post("/api/v1/auth/login", json={"email": email, "senha": "SenhaTeste2026!"})
+        assert login.status_code == 200, login.text
+        headers = {"Authorization": f"Bearer {login.json()['access_token']}"}
+        up = test_client.post("/api/v1/auth/plano/upgrade", json={"plano": "PRO"}, headers=headers)
+        assert up.status_code == 200, up.text
+        test_client.headers.update(headers)
+        yield test_client
 
 
 def _cnj_valido(sequencial: int, ano: int = 2025) -> str:

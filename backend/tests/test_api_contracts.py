@@ -29,6 +29,16 @@ def client() -> TestClient:
         yield test_client
 
 
+@pytest.fixture(scope="module")
+def auth_headers(client: TestClient) -> dict[str, str]:
+    login = client.post(
+        "/api/v1/auth/login",
+        json={"email": "advogado@escritorio.com", "senha": "senhaSegura123"},
+    )
+    assert login.status_code == 200
+    return {"Authorization": f"Bearer {login.json()['access_token']}"}
+
+
 def test_ct01_autenticacao_jwt_sucesso_e_falha(client: TestClient):
     """CT-01 (RF-01): Validar emissão de token JWT e rejeição 401 para credenciais incorretas."""
     resp_ok = client.post(
@@ -93,7 +103,7 @@ def test_cadastro_advogado_valida_campos_sem_expor_senha(client: TestClient):
     assert senha_invalida not in cadastro.text
 
 
-def test_ct02_ct04_ct05_ct06_upload_pdf_barreira_lgpd_e_predicao(client: TestClient):
+def test_ct02_ct04_ct05_ct06_upload_pdf_barreira_lgpd_e_predicao(client: TestClient, auth_headers: dict[str, str]):
     """
     CT-02, CT-04, CT-05 e CT-06 (RF-02, RF-04, RF-05, RF-06, RN-01):
     Submete um PDF contendo CPF real, RG real e nome completo de pessoa física.
@@ -112,6 +122,7 @@ def test_ct02_ct04_ct05_ct06_upload_pdf_barreira_lgpd_e_predicao(client: TestCli
     resp = client.post(
         "/api/v1/processos/upload-pdf",
         files={"file": ("peticao_voo_teste.pdf", io.BytesIO(pdf_bytes), "application/pdf")},
+        headers=auth_headers,
     )
     assert resp.status_code == 200
     data = resp.json()
@@ -142,39 +153,42 @@ def test_ct02_ct04_ct05_ct06_upload_pdf_barreira_lgpd_e_predicao(client: TestCli
     assert pred["provedor_ia"] == "local_heuristic"
 
 
-def test_ct02_upload_pdf_invalido_retorna_422(client: TestClient):
+def test_ct02_upload_pdf_invalido_retorna_422(client: TestClient, auth_headers: dict[str, str]):
     """CT-02 / RN-04: Arquivo corrompido ou com assinatura inválida deve retornar HTTP 422."""
     resp = client.post(
         "/api/v1/processos/upload-pdf",
         files={"file": ("falso.pdf", io.BytesIO(b"Isto nao e um arquivo PDF valido"), "application/pdf")},
+        headers=auth_headers,
     )
     assert resp.status_code == 422
     assert "ErroProcessamento" in resp.json()["detail"]
 
 
-def test_ct02_upload_pdf_acima_limite_15mb_retorna_413(client: TestClient):
+def test_ct02_upload_pdf_acima_limite_15mb_retorna_413(client: TestClient, auth_headers: dict[str, str]):
     """CT-02 / RN-04 / SEC-05: Upload de PDF superior a 15MB deve retornar HTTP 413 (Payload Too Large)."""
     oversized_bytes = b"%PDF-1.4\n" + b"0" * (15 * 1024 * 1024)
     resp = client.post(
         "/api/v1/processos/upload-pdf",
         files={"file": ("arquivo_gigante.pdf", io.BytesIO(oversized_bytes), "application/pdf")},
+        headers=auth_headers,
     )
     assert resp.status_code == 413
     assert "15MB" in resp.json()["detail"]
 
 
-def test_ct03_upload_csv_acima_limite_10mb_retorna_413(client: TestClient):
+def test_ct03_upload_csv_acima_limite_10mb_retorna_413(client: TestClient, auth_headers: dict[str, str]):
     """CT-03 / RN-04 / SEC-05: Upload de CSV superior a 10MB deve retornar HTTP 413 (Payload Too Large)."""
     oversized_bytes = b"col1,col2\n" + b"x" * (10 * 1024 * 1024)
     resp = client.post(
         "/api/v1/processos/upload-csv",
         files={"file": ("planilha_gigante.csv", io.BytesIO(oversized_bytes), "text/csv")},
+        headers=auth_headers,
     )
     assert resp.status_code == 413
     assert "10MB" in resp.json()["detail"]
 
 
-def test_ct03_upload_csv_em_lote_e_anonimizacao(client: TestClient):
+def test_ct03_upload_csv_em_lote_e_anonimizacao(client: TestClient, auth_headers: dict[str, str]):
     """CT-03 (RF-03, RF-04): Importação em lote de planilha CSV padronizada com higienização LGPD."""
     csv_content = (
         "numero_processo,tema,magistrado,comarca,autor,reu,texto_resumo,resultado,data_julgamento\n"
@@ -189,6 +203,7 @@ def test_ct03_upload_csv_em_lote_e_anonimizacao(client: TestClient):
     resp = client.post(
         "/api/v1/processos/upload-csv",
         files={"file": ("lote_teste.csv", io.BytesIO(csv_content), "text/csv")},
+        headers=auth_headers,
     )
     assert resp.status_code == 200
     body = resp.json()

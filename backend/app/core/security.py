@@ -10,7 +10,7 @@ import hmac
 import secrets
 from typing import Any, Dict, Optional
 
-from fastapi import Depends, HTTPException, Query, Request, status
+from fastapi import Depends, HTTPException, Request, status
 import jwt
 from sqlalchemy import or_
 from sqlalchemy.orm import Session
@@ -73,16 +73,17 @@ def decode_access_token(token: str) -> Optional[Dict[str, Any]]:
 
 def get_optional_current_user(
     request: Request,
-    token: Optional[str] = Query(default=None),
     db: Session = Depends(get_db),
 ) -> Optional[Usuario]:
     """
-    Valida o token JWT (via cabeçalho Authorization Bearer ou query ?token=) quando enviado.
-    Se nenhum token for fornecido, retorna None (contexto de demonstração pública).
+    Valida o token JWT (via cabeçalho Authorization Bearer) quando enviado.
+    Query string ?token= só é aceita se ALLOW_QUERY_TOKEN=true.
+    Se nenhum token for fornecido, retorna None.
     Se um token inválido, malformado ou expirado for fornecido, retorna HTTP 401.
     """
     auth_header = request.headers.get("Authorization")
     raw_token: Optional[str] = None
+    query_token = request.query_params.get("token") if settings.ALLOW_QUERY_TOKEN else None
 
     if auth_header is not None:
         parts = auth_header.strip().split(" ", 1)
@@ -93,14 +94,14 @@ def get_optional_current_user(
                 headers={"WWW-Authenticate": "Bearer"},
             )
         raw_token = parts[1].strip()
-    elif token is not None:
-        if not token.strip():
+    elif query_token is not None:
+        if not query_token.strip():
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
                 detail="Token JWT inválido ou vazio.",
                 headers={"WWW-Authenticate": "Bearer"},
             )
-        raw_token = token.strip()
+        raw_token = query_token.strip()
     else:
         return None
 
@@ -135,6 +136,29 @@ def get_current_user_strict(
     return current_user
 
 
+def get_read_user(
+    current_user: Optional[Usuario] = Depends(get_optional_current_user),
+) -> Optional[Usuario]:
+    """
+    Dependência de leitura configurável para o modo Demo Fechada:
+    quando DEMO_REQUIRE_AUTH_FOR_READ=true, exige usuário autenticado também nas rotas GET.
+    """
+    if settings.DEMO_REQUIRE_AUTH_FOR_READ and current_user is None:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Autenticação necessária para consultar o acervo.",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    return current_user
+
+
+def is_admin_user(user: Optional[Usuario]) -> bool:
+    """Verifica se o usuário autenticado pertence à lista de administradores/apresentadores."""
+    if user is None:
+        return False
+    return (user.email or "").strip().lower() in settings.admin_emails_set
+
+
 def get_effective_user_id(current_user: Optional[Usuario]) -> Optional[str]:
     """Retorna o ID do advogado autenticado ou None para o acervo público sem depender de usr-01."""
     return current_user.id if current_user is not None else None
@@ -165,22 +189,25 @@ def can_read_processo(proc: Processo, current_user: Optional[Usuario]) -> bool:
 def ensure_can_modify_processo(proc: Processo, current_user: Optional[Usuario]) -> None:
     """
     Garante isolamento em alterações/exclusões:
+    - Visitante anônimo -> HTTP 401.
     - Se o processo for privado de outro advogado -> HTTP 404 (não vaza existência).
-    - Se for do acervo público base e o usuário for uma conta externa -> HTTP 403 Forbidden.
+    - Se for do acervo público curado (usuario_id None ou PUBLIC_OWNER_ID) -> HTTP 403 Forbidden sempre.
     """
+    if current_user is None:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Autenticação JWT obrigatória para alterar ou excluir processos.",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
     if not can_read_processo(proc, current_user):
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"Processo '{proc.id_processo}' não encontrado na base de conhecimento.",
         )
-    if (
-        current_user is not None
-        and current_user.id != PUBLIC_OWNER_ID
-        and proc.usuario_id in (None, PUBLIC_OWNER_ID)
-    ):
+    if proc.usuario_id in (None, PUBLIC_OWNER_ID):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="Acesso negado: o acervo público institucional não pode ser alterado ou excluído por contas externas.",
+            detail="Acesso negado: o acervo público curado é somente leitura e não pode ser alterado ou excluído.",
         )
 
 

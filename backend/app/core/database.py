@@ -24,23 +24,32 @@ def _build_engine():
     """
     Inicializa a engine relacional priorizando PostgreSQL 16 (ADR-003).
     Caso executado fora da rede Docker sem servidor PostgreSQL ativo (ex.: suíte de testes locais),
-    opera com fallback resiliente em SQLite local para garantir portabilidade e verificabilidade (ISO 29119).
+    opera com fallback resiliente em SQLite local quando REQUIRE_PERSISTENT_DB=false.
     """
     primary_url = settings.postgres_url
     if primary_url.startswith("sqlite"):
+        if settings.REQUIRE_PERSISTENT_DB:
+            raise RuntimeError("REQUIRE_PERSISTENT_DB=true exige conexão PostgreSQL persistente (SQLite recusado).")
         return create_engine(primary_url, connect_args={"check_same_thread": False})
 
     try:
         pg_engine = create_engine(
             primary_url,
             pool_pre_ping=True,
-            connect_args={"connect_timeout": 3},
+            pool_recycle=300,
+            pool_size=5,
+            max_overflow=5,
+            connect_args={"connect_timeout": 10},
         )
         with pg_engine.connect() as conn:
             conn.execute(text("SELECT 1"))
-        logger.info("Conectado com sucesso ao PostgreSQL em %s:%s", settings.POSTGRES_HOST, settings.POSTGRES_PORT)
+        logger.info("Conectado com sucesso ao PostgreSQL.")
         return pg_engine
     except Exception as exc:
+        if settings.REQUIRE_PERSISTENT_DB:
+            raise RuntimeError(
+                f"Falha ao conectar ao banco PostgreSQL obrigatório (REQUIRE_PERSISTENT_DB=true): {exc.__class__.__name__}"
+            ) from exc
         fallback_url = "sqlite:///./jurivision_local.sqlite3"
         logger.warning(
             "PostgreSQL indisponível no host '%s' (%s). Acionando banco relacional local SQLite (%s) para continuidade operacional.",
@@ -53,6 +62,18 @@ def _build_engine():
 
 engine = _build_engine()
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
+
+
+def check_db_connection() -> tuple[bool, str]:
+    """Verifica conectividade ativa com o banco de dados configurado."""
+    dialect = engine.dialect.name
+    try:
+        with engine.connect() as conn:
+            conn.execute(text("SELECT 1"))
+        return True, dialect
+    except Exception as exc:
+        logger.error("Healthcheck do banco de dados falhou (%s): %s", dialect, exc.__class__.__name__)
+        return False, dialect
 
 
 def get_db() -> Generator[Session, None, None]:

@@ -33,7 +33,7 @@
     </script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Lora:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Source+Sans+3:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700&family=EB+Garamond:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600&family=Lora:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Source+Sans+3:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <link rel="stylesheet" href="./src/components/design-tokens.css">
 </head>
@@ -143,7 +143,7 @@
                 <nav class="lp-nav" aria-label="Navegação da página inicial">
                     <a href="#lp-objetivo" class="lp-nav-link">Por onde começar</a>
                     <a href="#lp-demonstracao" class="lp-nav-link">A plataforma</a>
-                    <a href="#lp-confianca" class="lp-nav-link">Segurança jurídica</a>
+                    <a href="#lp-confianca" class="lp-nav-link">LGPD e Segurança</a>
                     <a href="#lp-planos" class="lp-nav-link">Planos</a>
                 </nav>
 
@@ -161,55 +161,115 @@
         <section id="lp-hero" class="lp-hero">
             <div class="lp-container lp-hero-grid">
                 <div class="lp-hero-copy">
-                    <span class="lp-hero-kicker">Pesquisa Jurisprudencial · Jurimetria · DataJud (CNJ)</span>
                     <h1 class="lp-hero-title">
-                        Decisões estratégicas com lastro em precedentes reais.
+                        Decisões com lastro e sigilo integrado.
                     </h1>
                     <p class="lp-hero-subtitle">
-                        Pesquise jurisprudência por magistrado ou matéria, acompanhe indicadores jurimétricos transparentes e confronte petições em PDF em uma interface pensada para a rotina da advocacia.
+                        Pesquise precedentes no DataJud (CNJ), meça padrões jurimétricos reais, faça triagem de petições em PDF/CSV e confronte Inicial e Contestação (CPC art. 357) sem expor dados pessoais.
                     </p>
                     <div class="lp-hero-actions">
                         <button type="button" id="btn-lp-hero-register" class="btn btn-primary">
                             Criar conta gratuita
                         </button>
                         <button type="button" id="btn-lp-explore" class="btn btn-secondary">
-                            Explorar plataforma
+                            Explorar plataforma →
                         </button>
                     </div>
                     <p class="lp-hero-reassurance">
-                        Cadastro com inscrição OAB · Sem cartão de crédito · 3 análises gratuitas de petições em PDF
+                        Acesso para advogados, estagiários e equipes jurídicas · Barreira LGPD local antes de qualquer IA
                     </p>
                 </div>
 
-                <div class="lp-hero-visual" aria-label="Exemplo ilustrativo da interface de pesquisa e jurimetria">
-                    <div class="lp-preview-card">
-                        <div class="lp-preview-topbar">
-                            <span class="lp-preview-badge">Exemplo ilustrativo de leitura</span>
-                            <span class="lp-preview-tribunal">TJAL · Consulta integrada DataJud</span>
-                        </div>
-                        <div class="lp-preview-search-bar">
-                            <span class="lp-preview-query">Dano moral · Responsabilidade civil</span>
-                            <span class="lp-preview-search-btn">Pesquisar</span>
-                        </div>
-                        <div class="lp-preview-metrics-row">
-                            <div class="lp-preview-metric">
-                                <span class="lp-preview-metric-label">Base consultada</span>
-                                <strong class="lp-preview-metric-value">Lastro auditável</strong>
-                                <span class="lp-preview-metric-sub">Denominador sempre visível</span>
-                            </div>
-                            <div class="lp-preview-metric">
-                                <span class="lp-preview-metric-label">Desfechos</span>
-                                <strong class="lp-preview-metric-value lp-preview-fav">Procedente / Acordo</strong>
-                                <span class="lp-preview-metric-sub">Separação por juízo e tema</span>
-                            </div>
-                        </div>
-                        <div class="lp-preview-doc-row">
-                            <div class="lp-preview-doc-meta">Órgão julgador · Magistrado(a) · Número CNJ</div>
-                            <div class="lp-preview-doc-title">Ementa estruturada com acesso imediato à decisão</div>
-                            <div class="lp-preview-doc-actions">
-                                <span>Ler decisão →</span>
-                                <span>Copiar referência</span>
-                                <span>Exportar PDF</span>
+                <div class="lp-hero-visual" aria-label="Marca monocromática interativa do JuriVision">
+                    <div class="lp-hero-art-card">
+                        <div
+                            id="lp-hero-logo-stage"
+                            class="lp-hero-logo-stage lp-hero-logo-official"
+                            tabindex="0"
+                            role="img"
+                            aria-label="Marca monocromática interativa do JuriVision: três pilares clássicos ascendentes e três esferas em movimento contínuo"
+                        >
+                            <svg
+                                viewBox="-14 -24 93 100"
+                                fill="none"
+                                xmlns="http://www.w3.org/2000/svg"
+                                class="jv-official-svg"
+                            >
+                                <!-- Pilar 1: Esquerda (DataJud) -->
+                                <g class="jv-official-col" data-pillar="1" data-lift="-2.5" style="--col-i: 0;">
+                                    <rect x="-2" y="-20" width="24" height="92" fill="transparent"/>
+                                    <g class="jv-official-pillar">
+                                        <path d="M19.7826 28H0.217391C0.0973294 28 0 28.0954 0 28.2131V29.2786C0 29.3963 0.0973294 29.4917 0.217391 29.4917H19.7826C19.9027 29.4917 20 29.3963 20 29.2786V28.2131C20 28.0954 19.9027 28 19.7826 28Z" fill="currentColor"/>
+                                        <path d="M17.1739 29.4917H2.82608V30.7703H17.1739V29.4917Z" fill="currentColor"/>
+                                        <path d="M17.0652 30.7703H2.93479C2.27445 30.7703 1.73914 31.295 1.73914 31.9423C1.73914 32.5896 2.27445 33.1144 2.93479 33.1144H17.0652C17.7256 33.1144 18.2609 32.5896 18.2609 31.9423C18.2609 31.295 17.7256 30.7703 17.0652 30.7703Z" fill="currentColor"/>
+                                        <path d="M16.087 33.5406H3.91304C3.55285 33.5406 3.26086 33.8268 3.26086 34.1799C3.26086 34.5329 3.55285 34.8191 3.91304 34.8191H16.087C16.4471 34.8191 16.7391 34.5329 16.7391 34.1799C16.7391 33.8268 16.4471 33.5406 16.087 33.5406Z" fill="currentColor"/>
+                                        <path d="M4 34H16V63H4V34ZM6.125 38.2635C6.125 38.1348 6.20402 38.0115 6.34467 37.9205C6.48532 37.8295 6.67609 37.7784 6.875 37.7784C7.07391 37.7784 7.26468 37.8295 7.40533 37.9205C7.54598 38.0115 7.625 38.1348 7.625 38.2635V60.7365C7.625 60.8652 7.54598 60.9885 7.40533 61.0795C7.26468 61.1705 7.07391 61.2216 6.875 61.2216C6.67609 61.2216 6.48532 61.1705 6.34467 61.0795C6.20402 60.9885 6.125 60.8652 6.125 60.7365V38.2635ZM9.25 38.2635C9.25 38.1348 9.32902 38.0115 9.46967 37.9205C9.61032 37.8295 9.80109 37.7784 10 37.7784C10.1989 37.7784 10.3897 37.8295 10.5303 37.9205C10.671 38.0115 10.75 38.1348 10.75 38.2635V60.7365C10.75 60.8652 10.671 60.9885 10.5303 61.0795C10.3897 61.1705 10.1989 61.2216 10 61.2216C9.80109 61.2216 9.61032 61.1705 9.46967 61.0795C9.32902 60.9885 9.25 60.8652 9.25 60.7365V38.2635ZM12.375 38.2635C12.375 38.1348 12.454 38.0115 12.5947 37.9205C12.7353 37.8295 12.9261 37.7784 13.125 37.7784C13.3239 37.7784 13.5147 37.8295 13.6553 37.9205C13.796 38.0115 13.875 38.1348 13.875 38.2635V60.7365C13.875 60.8652 13.796 60.9885 13.6553 61.0795C13.5147 61.1705 13.3239 61.2216 13.125 61.2216C12.9261 61.2216 12.7353 61.1705 12.5947 61.0795C12.454 60.9885 12.375 60.8652 12.375 60.7365V38.2635Z" fill-rule="evenodd" clip-rule="evenodd" fill="currentColor"/>
+                                        <path d="M19.7826 67.8817H0.217391C0.0973294 67.8817 0 67.9771 0 68.0948V69.1603C0 69.278 0.0973294 69.3734 0.217391 69.3734H19.7826C19.9027 69.3734 20 69.278 20 69.1603V68.0948C20 67.9771 19.9027 67.8817 19.7826 67.8817Z" fill="currentColor"/>
+                                        <path d="M17.1739 66.6031H2.82608V67.8817H17.1739V66.6031Z" fill="currentColor"/>
+                                        <path d="M17.0652 64.259H2.93479C2.27445 64.259 1.73914 64.7838 1.73914 65.4311C1.73914 66.0784 2.27445 66.6031 2.93479 66.6031H17.0652C17.7256 66.6031 18.2609 66.0784 18.2609 65.4311C18.2609 64.7838 17.7256 64.259 17.0652 64.259Z" fill="currentColor"/>
+                                        <path d="M16.087 62.5542H3.91304C3.55285 62.5542 3.26086 62.8405 3.26086 63.1935C3.26086 63.5466 3.55285 63.8328 3.91304 63.8328H16.087C16.4471 63.8328 16.7391 63.5466 16.7391 63.1935C16.7391 62.8405 16.4471 62.5542 16.087 62.5542Z" fill="currentColor"/>
+                                    </g>
+                                    <g class="jv-official-orb-parallax">
+                                        <g class="jv-official-orb-loop" style="animation-delay: 0s;">
+                                            <circle cx="10" cy="13.5" r="8.6" stroke="#C6C6C6" stroke-width="0.6" class="jv-orb-halo"/>
+                                            <circle cx="10" cy="13.5" r="8.8" stroke="#000000" stroke-width="0.7" class="jv-ring-inner"/>
+                                            <circle cx="10" cy="13.5" r="11.5" stroke="#444444" stroke-width="0.6" stroke-dasharray="2.2 2.4" class="jv-ring-outer"/>
+                                            <circle cx="10" cy="13.5" r="6" fill="currentColor" class="jv-official-orb"/>
+                                        </g>
+                                    </g>
+                                </g>
+
+                                <!-- Pilar 2: Centro (Jurimetria) -->
+                                <g class="jv-official-col" data-pillar="2" data-lift="-4.5" style="--col-i: 1;">
+                                    <rect x="21" y="-20" width="24" height="92" fill="transparent"/>
+                                    <g class="jv-official-pillar">
+                                        <path d="M42.7826 21H23.2174C23.0973 21 23 21.0954 23 21.2131V22.2786C23 22.3963 23.0973 22.4917 23.2174 22.4917H42.7826C42.9027 22.4917 43 22.3963 43 22.2786V21.2131C43 21.0954 42.9027 21 42.7826 21Z" fill="currentColor"/>
+                                        <path d="M40.1739 22.4917H25.8261V23.7703H40.1739V22.4917Z" fill="currentColor"/>
+                                        <path d="M40.0652 23.7703H25.9348C25.2744 23.7703 24.7391 24.295 24.7391 24.9423C24.7391 25.5896 25.2744 26.1144 25.9348 26.1144H40.0652C40.7256 26.1144 41.2609 25.5896 41.2609 24.9423C41.2609 24.295 40.7256 23.7703 40.0652 23.7703Z" fill="currentColor"/>
+                                        <path d="M39.087 26.5406H26.913C26.5529 26.5406 26.2609 26.8268 26.2609 27.1799C26.2609 27.5329 26.5529 27.8191 26.913 27.8191H39.087C39.4471 27.8191 39.7391 27.5329 39.7391 27.1799C39.7391 26.8268 39.4471 26.5406 39.087 26.5406Z" fill="currentColor"/>
+                                        <path d="M27 27H39V63H27V27ZM29.125 30.018C29.125 29.8464 29.204 29.682 29.3447 29.5607C29.4853 29.4394 29.6761 29.3713 29.875 29.3713C30.0739 29.3713 30.2647 29.4394 30.4053 29.5607C30.546 29.682 30.625 29.8464 30.625 30.018V59.982C30.625 60.1536 30.546 60.318 30.4053 60.4393C30.2647 60.5606 30.0739 60.6287 29.875 60.6287C29.6761 60.6287 29.4853 60.5606 29.3447 60.4393C29.204 60.318 29.125 60.1536 29.125 59.982V30.018ZM32.25 30.018C32.25 29.8464 32.329 29.682 32.4697 29.5607C32.6103 29.4394 32.8011 29.3713 33 29.3713C33.1989 29.3713 33.3897 29.4394 33.5303 29.5607C33.671 29.682 33.75 29.8464 33.75 30.018V59.982C33.75 60.1536 33.671 60.318 33.5303 60.4393C33.3897 60.5606 33.1989 60.6287 33 60.6287C32.8011 60.6287 32.6103 60.5606 32.4697 60.4393C32.329 60.318 32.25 60.1536 32.25 59.982V30.018ZM35.375 30.018C35.375 29.8464 35.454 29.682 35.5947 29.5607C35.7353 29.4394 35.9261 29.3713 36.125 29.3713C36.3239 29.3713 36.5147 29.4394 36.6553 29.5607C36.796 29.682 36.875 29.8464 36.875 30.018V59.982C36.875 60.1536 36.796 60.318 36.6553 60.4393C36.5147 60.5606 36.3239 60.6287 36.125 60.6287C35.9261 60.6287 35.7353 60.5606 35.5947 60.4393C35.454 60.318 35.375 60.1536 35.375 59.982V30.018Z" fill-rule="evenodd" clip-rule="evenodd" fill="currentColor"/>
+                                        <path d="M42.7826 67.8817H23.2174C23.0973 67.8817 23 67.9771 23 68.0948V69.1603C23 69.278 23.0973 69.3734 23.2174 69.3734H42.7826C42.9027 69.3734 43 69.278 43 69.1603V68.0948C43 67.9771 42.9027 67.8817 42.7826 67.8817Z" fill="currentColor"/>
+                                        <path d="M40.1739 66.6031H25.8261V67.8817H40.1739V66.6031Z" fill="currentColor"/>
+                                        <path d="M40.0652 64.259H25.9348C25.2744 64.259 24.7391 64.7838 24.7391 65.4311C24.7391 66.0784 25.2744 66.6031 25.9348 66.6031H40.0652C40.7256 66.6031 41.2609 66.0784 41.2609 65.4311C41.2609 64.7838 40.7256 64.259 40.0652 64.259Z" fill="currentColor"/>
+                                        <path d="M39.087 62.5542H26.913C26.5529 62.5542 26.2609 62.8405 26.2609 63.1935C26.2609 63.5466 26.5529 63.8328 26.913 63.8328H39.087C39.4471 63.8328 39.7391 63.5466 39.7391 63.1935C39.7391 62.8405 39.4471 62.5542 39.087 62.5542Z" fill="currentColor"/>
+                                    </g>
+                                    <g class="jv-official-orb-parallax">
+                                        <g class="jv-official-orb-loop" style="animation-delay: 0.4s;">
+                                            <circle cx="33" cy="6.5" r="8.6" stroke="#C6C6C6" stroke-width="0.6" class="jv-orb-halo"/>
+                                            <circle cx="33" cy="6.5" r="8.8" stroke="#000000" stroke-width="0.7" class="jv-ring-inner"/>
+                                            <circle cx="33" cy="6.5" r="11.5" stroke="#444444" stroke-width="0.6" stroke-dasharray="2.2 2.4" class="jv-ring-outer"/>
+                                            <circle cx="33" cy="6.5" r="6" fill="currentColor" class="jv-official-orb"/>
+                                        </g>
+                                    </g>
+                                </g>
+
+                                <!-- Pilar 3: Direita (Petições / CPC 357) -->
+                                <g class="jv-official-col" data-pillar="3" data-lift="-6.5" style="--col-i: 2;">
+                                    <rect x="44" y="-20" width="23" height="92" fill="transparent"/>
+                                    <g class="jv-official-pillar">
+                                        <path d="M64.7826 15H45.2174C45.0973 15 45 15.109 45 15.2435V16.4612C45 16.5958 45.0973 16.7048 45.2174 16.7048H64.7826C64.9027 16.7048 65 16.5958 65 16.4612V15.2435C65 15.109 64.9027 15 64.7826 15Z" fill="currentColor"/>
+                                        <path d="M62.1739 16.7048H47.8261V18.166H62.1739V16.7048Z" fill="currentColor"/>
+                                        <path d="M62.0652 18.166H47.9348C47.2744 18.166 46.7391 18.7657 46.7391 19.5055C46.7391 20.2453 47.2744 20.845 47.9348 20.845H62.0652C62.7256 20.845 63.2609 20.2453 63.2609 19.5055C63.2609 18.7657 62.7256 18.166 62.0652 18.166Z" fill="currentColor"/>
+                                        <path d="M61.087 21.3321H48.913C48.5529 21.3321 48.2609 21.6592 48.2609 22.0627C48.2609 22.4662 48.5529 22.7933 48.913 22.7933H61.087C61.4471 22.7933 61.7391 22.4662 61.7391 22.0627C61.7391 21.6592 61.4471 21.3321 61.087 21.3321Z" fill="currentColor"/>
+                                        <path d="M49 22H61V63H49V22ZM51.125 25.4371C51.125 25.2418 51.204 25.0544 51.3447 24.9163C51.4853 24.7782 51.6761 24.7006 51.875 24.7006C52.0739 24.7006 52.2647 24.7782 52.4053 24.9163C52.546 25.0544 52.625 25.2418 52.625 25.4371V59.5629C52.625 59.7582 52.546 59.9456 52.4053 60.0837C52.2647 60.2218 52.0739 60.2994 51.875 60.2994C51.6761 60.2994 51.4853 60.2218 51.3447 60.0837C51.204 59.9456 51.125 59.7582 51.125 59.5629V25.4371ZM54.25 25.4371C54.25 25.2418 54.329 25.0544 54.4697 24.9163C54.6103 24.7782 54.8011 24.7006 55 24.7006C55.1989 24.7006 55.3897 24.7782 55.5303 24.9163C55.671 25.0544 55.75 25.2418 55.75 25.4371V59.5629C55.75 59.7582 55.671 59.9456 55.5303 60.0837C55.3897 60.2218 55.1989 60.2994 55 60.2994C54.8011 60.2994 54.6103 60.2218 54.4697 60.0837C54.329 59.9456 54.25 59.7582 54.25 59.5629V25.4371ZM57.375 25.4371C57.375 25.2418 57.454 25.0544 57.5947 24.9163C57.7353 24.7782 57.9261 24.7006 58.125 24.7006C58.3239 24.7006 58.5147 24.7782 58.6553 24.9163C58.796 25.0544 58.875 25.2418 58.875 25.4371V59.5629C58.875 59.7582 58.796 59.9456 58.6553 60.0837C58.5147 60.2218 58.3239 60.2994 58.125 60.2994C57.9261 60.2994 57.7353 60.2218 57.5947 60.0837C57.454 59.9456 57.375 59.7582 57.375 59.5629V25.4371Z" fill-rule="evenodd" clip-rule="evenodd" fill="currentColor"/>
+                                        <path d="M64.7826 67.8817H45.2174C45.0973 67.8817 45 67.9771 45 68.0948V69.1603C45 69.278 45.0973 69.3734 45.2174 69.3734H64.7826C64.9027 69.3734 65 69.278 65 69.1603V68.0948C65 67.9771 64.9027 67.8817 64.7826 67.8817Z" fill="currentColor"/>
+                                        <path d="M62.1739 66.6031H47.8261V67.8817H62.1739V66.6031Z" fill="currentColor"/>
+                                        <path d="M62.0652 64.259H47.9348C47.2744 64.259 46.7391 64.7838 46.7391 65.4311C46.7391 66.0784 47.2744 66.6031 47.9348 66.6031H62.0652C62.7256 66.6031 63.2609 66.0784 63.2609 65.4311C63.2609 64.7838 62.7256 64.259 62.0652 64.259Z" fill="currentColor"/>
+                                        <path d="M61.087 62.5542H48.913C48.5529 62.5542 48.2609 62.8405 48.2609 63.1935C48.2609 63.5466 48.5529 63.8328 48.913 63.8328H61.087C61.4471 63.8328 61.7391 63.5466 61.7391 63.1935C61.7391 62.8405 61.4471 62.5542 61.087 62.5542Z" fill="currentColor"/>
+                                    </g>
+                                    <g class="jv-official-orb-parallax">
+                                        <g class="jv-official-orb-loop" style="animation-delay: 0.8s;">
+                                            <circle cx="55" cy="0.5" r="8.6" stroke="#C6C6C6" stroke-width="0.6" class="jv-orb-halo"/>
+                                            <circle cx="55" cy="0.5" r="8.8" stroke="#000000" stroke-width="0.7" class="jv-ring-inner"/>
+                                            <circle cx="55" cy="0.5" r="11.5" stroke="#444444" stroke-width="0.6" stroke-dasharray="2.2 2.4" class="jv-ring-outer"/>
+                                            <circle cx="55" cy="0.5" r="6" fill="currentColor" class="jv-official-orb"/>
+                                        </g>
+                                    </g>
+                                </g>
+                            </svg>
+
+                            <div id="lp-hero-logo-caption" class="lp-hero-logo-caption" aria-live="polite">
+                                DataJud &nbsp;·&nbsp; Jurimetria &nbsp;·&nbsp; Petições
                             </div>
                         </div>
                     </div>
@@ -217,68 +277,84 @@
             </div>
         </section>
 
-        <!-- Seção 1: Entrada guiada por objetivo (inspirada no fluxo direto de escolha) -->
+        <!-- Seção 1: Entrada guiada por objetivo -->
         <section id="lp-objetivo" class="lp-section lp-reveal">
             <div class="lp-container">
                 <div class="lp-section-header">
-                    <span class="lp-section-eyebrow">Por onde começar</span>
-                    <h2 class="lp-section-title">Comece pelo que você precisa resolver agora</h2>
+                    <h2 class="lp-section-title">Escolha por onde começar agora</h2>
                     <p class="lp-section-desc">
-                        Selecione seu foco principal para criar a conta já no módulo correspondente ou abrir a interface diretamente.
+                        Selecione seu foco inicial para entrar direto no módulo correspondente ou abrir sua conta gratuita de validação.
                     </p>
                 </div>
 
                 <div class="lp-goals-grid" role="group" aria-label="Escolha seu objetivo inicial">
                     <button type="button" class="lp-goal-card is-selected" data-lp-goal="historico" aria-pressed="true">
-                        <span class="lp-goal-tag">01 · Pesquisa</span>
-                        <strong class="lp-goal-title">Pesquisar precedentes e DataJud (CNJ)</strong>
-                        <span class="lp-goal-desc">
-                            Consulte decisões por assunto, magistrado ou número CNJ e sincronize julgados diretamente da base pública do tribunal.
+                        <span class="lp-goal-peek" aria-hidden="true">Pesquisa</span>
+                        <span class="lp-goal-surface">
+                            <strong class="lp-goal-title">Pesquisar precedentes e DataJud (CNJ)</strong>
+                            <span class="lp-goal-desc">
+                                Consulte decisões por assunto, magistrado ou número CNJ e sincronize julgados diretamente da base pública do tribunal.
+                            </span>
                         </span>
                     </button>
 
                     <button type="button" class="lp-goal-card" data-lp-goal="dashboard" aria-pressed="false">
-                        <span class="lp-goal-tag">02 · Jurimetria</span>
-                        <strong class="lp-goal-title">Analisar perfil de magistrados</strong>
-                        <span class="lp-goal-desc">
-                            Compare proporções de procedência, acordos e improcedências por juízo e por matéria com filtros dinâmicos.
+                        <span class="lp-goal-peek" aria-hidden="true">Jurimetria</span>
+                        <span class="lp-goal-surface">
+                            <strong class="lp-goal-title">Analisar perfil de magistrados</strong>
+                            <span class="lp-goal-desc">
+                                Compare proporções de procedência, acordos e improcedências por juízo e por matéria com filtros dinâmicos.
+                            </span>
                         </span>
                     </button>
 
                     <button type="button" class="lp-goal-card" data-lp-goal="upload" aria-pressed="false">
-                        <span class="lp-goal-tag">03 · Petições</span>
-                        <strong class="lp-goal-title">Confrontar petição em PDF</strong>
-                        <span class="lp-goal-desc">
-                            Envie uma peça processual para extrair metadados, resguardar dados pessoais e gerar relatório analítico em PDF.
+                        <span class="lp-goal-peek" aria-hidden="true">Petições</span>
+                        <span class="lp-goal-surface">
+                            <strong class="lp-goal-title">Confrontar petição em PDF</strong>
+                            <span class="lp-goal-desc">
+                                Envie uma peça processual para extrair metadados, resguardar dados pessoais e gerar relatório analítico em PDF.
+                            </span>
                         </span>
                     </button>
                 </div>
 
                 <div id="lp-goal-cta-bar" class="lp-goal-cta-bar">
-                    <div class="lp-goal-cta-info">
-                        <span class="lp-goal-cta-kicker">Objetivo selecionado</span>
-                        <strong id="lp-goal-selected-label">Pesquisar precedentes e DataJud (CNJ)</strong>
+                    <div class="lp-goal-cta-prev" aria-hidden="true">
+                        <div class="lp-goal-cta-info">
+                            <span class="lp-goal-cta-kicker">Objetivo selecionado</span>
+                            <strong id="lp-goal-prev-label" class="lp-goal-cta-label">Pesquisar precedentes e DataJud (CNJ)</strong>
+                        </div>
+                        <div class="lp-goal-cta-actions">
+                            <span class="btn btn-primary btn-sm">Criar conta e iniciar neste módulo</span>
+                            <span class="btn btn-secondary btn-sm">Explorar módulo agora →</span>
+                        </div>
                     </div>
-                    <div class="lp-goal-cta-actions">
-                        <button type="button" id="btn-lp-goal-register" class="btn btn-primary btn-sm">
-                            Criar conta e iniciar neste módulo
-                        </button>
-                        <button type="button" id="btn-lp-goal-explore" class="btn btn-secondary btn-sm">
-                            Explorar módulo agora →
-                        </button>
+                    <div class="lp-goal-cta-surface">
+                        <div class="lp-goal-cta-info">
+                            <span class="lp-goal-cta-kicker">Objetivo selecionado</span>
+                            <strong id="lp-goal-selected-label" class="lp-goal-cta-label">Pesquisar precedentes e DataJud (CNJ)</strong>
+                        </div>
+                        <div class="lp-goal-cta-actions">
+                            <button type="button" id="btn-lp-goal-register" class="btn btn-primary btn-sm">
+                                Criar conta e iniciar neste módulo
+                            </button>
+                            <button type="button" id="btn-lp-goal-explore" class="btn btn-secondary btn-sm">
+                                Explorar módulo agora →
+                            </button>
+                        </div>
                     </div>
                 </div>
             </div>
         </section>
 
-        <!-- Seção 2: Demonstração interativa dos módulos (inspirada na prévia funcional clara) -->
-        <section id="lp-demonstracao" class="lp-section lp-section-alt lp-reveal">
+        <!-- Seção 2: Demonstração interativa dos módulos (Abertura Top-Arc branca 64px) -->
+        <section id="lp-demonstracao" class="lp-section lp-section-arc-light lp-reveal">
             <div class="lp-container">
                 <div class="lp-section-header">
-                    <span class="lp-section-eyebrow">A plataforma na prática</span>
-                    <h2 class="lp-section-title">Conheça os módulos antes de criar sua conta</h2>
+                    <h2 class="lp-section-title">Quatro módulos. Zero fragmentação.</h2>
                     <p class="lp-section-desc">
-                        Alterne entre as três áreas do JuriVision para ver como as informações são organizadas sem menus ocultos nem jargões de engenharia.
+                        Alterne entre as quatro frentes do JuriVision para ver como pesquisa, estatística, triagem em PDF e saneamento de peças trabalham juntas.
                     </p>
                 </div>
 
@@ -292,12 +368,17 @@
                     <button type="button" role="tab" class="lp-demo-tab" data-lp-demo="upload" aria-selected="false">
                         Análise de Petição
                     </button>
+                    <button type="button" role="tab" class="lp-demo-tab" data-lp-demo="comparador" aria-selected="false">
+                        Comparador de Peças
+                    </button>
                 </div>
 
                 <div class="lp-demo-stage">
                     <div class="lp-demo-panel active" data-lp-demo-panel="historico">
                         <div class="lp-demo-visual">
-                            <span class="lp-demo-illustration-tag">Prévia ilustrativa da interface</span>
+                            <div class="lp-demo-visual-head">
+                                <span class="lp-demo-illustration-tag">Pesquisa · DataJud (CNJ)</span>
+                            </div>
                             <div class="lp-demo-mock-search">
                                 <div class="lp-demo-mock-input">Buscar por tese, assunto, magistrado ou número CNJ...</div>
                                 <div class="lp-demo-mock-filters">
@@ -307,71 +388,106 @@
                                     <span>Acervo</span>
                                 </div>
                             </div>
-                            <div class="lp-demo-mock-card">
-                                <div class="lp-demo-mock-meta">TJAL · Vara Cível · Número CNJ · Data de julgamento</div>
-                                <strong>Leitura documental em Cartões ou Tabela</strong>
-                                <p>Visualize a síntese factual, salve decisões de referência, copie a citação formatada ou gere o relatório em PDF.</p>
-                            </div>
                         </div>
                         <div class="lp-demo-highlights">
                             <h3>Pesquisa direta com vocabulário forense</h3>
                             <ul class="lp-demo-list">
                                 <li>Busca unificada por termos livres, assunto, magistrado ou número CNJ.</li>
                                 <li>Consulta individual e sincronização de julgados pela API Pública do DataJud (CNJ).</li>
-                                <li>Cadastro e edição manual de julgados do próprio escritório em conta isolada.</li>
+                                <li>Cadastro e edição manual com prévia em tempo real da anonimização LGPD.</li>
                             </ul>
                         </div>
                     </div>
 
                     <div class="lp-demo-panel" data-lp-demo-panel="dashboard" hidden>
                         <div class="lp-demo-visual">
-                            <span class="lp-demo-illustration-tag">Prévia ilustrativa da interface</span>
+                            <div class="lp-demo-visual-head">
+                                <span class="lp-demo-illustration-tag">Jurimetria · KPIs Rastreáveis</span>
+                            </div>
                             <div class="lp-demo-mock-charts">
                                 <div class="lp-demo-mock-box">
                                     <strong>Desfecho das Decisões</strong>
                                     <div class="lp-demo-bars">
-                                        <span class="lp-bar-row"><i style="width: 60%; background: #185A43;"></i> Procedentes</span>
-                                        <span class="lp-bar-row"><i style="width: 15%; background: #2B598A;"></i> Acordos</span>
-                                        <span class="lp-bar-row"><i style="width: 25%; background: #C2555E;"></i> Improcedentes</span>
+                                        <span class="lp-bar-row"><i class="lp-bar-fill lp-bar-fill-fav"></i> Procedentes (60%)</span>
+                                        <span class="lp-bar-row"><i class="lp-bar-fill lp-bar-fill-acc"></i> Acordos (15%)</span>
+                                        <span class="lp-bar-row"><i class="lp-bar-fill lp-bar-fill-imp"></i> Improcedentes (25%)</span>
                                     </div>
-                                </div>
-                                <div class="lp-demo-mock-box">
-                                    <strong>Perfil por Magistrado e Assunto</strong>
-                                    <p>Alterne entre Quantidade e Percentual (%) e clique diretamente nas barras para abrir os processos.</p>
                                 </div>
                             </div>
                         </div>
                         <div class="lp-demo-highlights">
                             <h3>Indicadores claros e rastreáveis</h3>
                             <ul class="lp-demo-list">
-                                <li>Separação real entre sentenças procedentes, acordos homologados e improcedências.</li>
-                                <li>Filtros dinâmicos por assunto e magistrado atualizam todo o painel na hora.</li>
-                                <li>Cada percentual informa o total de decisões analisadas no recorte.</li>
+                                <li>Separação real entre sentenças procedentes, acordos homologados, improcedências e casos em análise.</li>
+                                <li>Perfil por magistrado e assunto: alterne entre Quantidade e Percentual (%) e clique nas barras para filtrar a pesquisa na hora.</li>
+                                <li>Filtros dinâmicos por assunto e magistrado atualizam KPIs e gráficos instantaneamente.</li>
+                                <li>Cada percentual informa o universo exato de decisões analisadas no recorte.</li>
                             </ul>
                         </div>
                     </div>
 
                     <div class="lp-demo-panel" data-lp-demo-panel="upload" hidden>
                         <div class="lp-demo-visual">
-                            <span class="lp-demo-illustration-tag">Prévia ilustrativa da interface</span>
+                            <div class="lp-demo-visual-head">
+                                <span class="lp-demo-illustration-tag">Petições · PDF e CSV</span>
+                            </div>
                             <div class="lp-demo-mock-steps">
                                 <span>1. Envio (.PDF ou .CSV)</span>
-                                <span>2. Sigilo de Dados</span>
-                                <span>3. Extração</span>
-                                <span>4. Precedentes do Juízo</span>
-                                <span>5. Parecer Comparativo</span>
-                            </div>
-                            <div class="lp-demo-mock-card">
-                                <strong>Parecer estruturado pronto para exportação</strong>
-                                <p>Extrai órgão julgador, magistrado e síntese factual, confrontando com o histórico do tribunal.</p>
+                                <span>2. Sigilo LGPD</span>
+                                <span>3. Seções</span>
+                                <span>4. Precedentes</span>
+                                <span>5. Parecer</span>
                             </div>
                         </div>
                         <div class="lp-demo-highlights">
-                            <h3>Confronto ágil de petições e planilhas</h3>
+                            <h3>Triagem ágil de petições e planilhas</h3>
                             <ul class="lp-demo-list">
                                 <li>Envio de petições em PDF (até 15MB) e importação em lote via CSV.</li>
-                                <li>Ocultação automática de identificadores pessoais antes da análise.</li>
+                                <li>Ocultação local de CPFs, RGs, contatos e nomes antes da indexação ou LLM.</li>
+                                <li>Parecer estruturado: extrai órgão julgador, fatos, pedidos e síntese factual, confrontando com precedentes do acervo sem presumir desfecho.</li>
                                 <li>Exportação de relatório estratégico em PDF pronto para o processo.</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <div class="lp-demo-panel" data-lp-demo-panel="comparador" hidden>
+                        <div class="lp-demo-visual">
+                            <div class="lp-demo-visual-head">
+                                <span class="lp-demo-illustration-tag">Saneamento · CPC Art. 357</span>
+                            </div>
+                            <div class="lp-demo-mock-box">
+                                <div class="lp-demo-compare-grid">
+                                    <div class="lp-demo-compare-head">
+                                        <span>Inicial</span>
+                                        <span>Contestação</span>
+                                        <span>Status</span>
+                                    </div>
+                                    <div class="lp-demo-compare-row">
+                                        <span>Dano moral</span>
+                                        <span>Impugnado</span>
+                                        <span class="lp-compare-pill lp-compare-pill-div">Divergente</span>
+                                    </div>
+                                    <div class="lp-demo-compare-row">
+                                        <span>Relação contratual</span>
+                                        <span>Confirmada</span>
+                                        <span class="lp-compare-pill lp-compare-pill-conv">Convergente</span>
+                                    </div>
+                                    <div class="lp-demo-compare-row">
+                                        <span>Lucros cessantes</span>
+                                        <span>Sem impugnação</span>
+                                        <span class="lp-compare-pill lp-compare-pill-omiss">Omissão 341</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="lp-demo-highlights">
+                            <h3>Saneamento e réplica em minutos</h3>
+                            <ul class="lp-demo-list">
+                                <li>Quadro comparativo de pedidos da Petição Inicial (.PDF) e argumentos da Contestação (.PDF) após barreira LGPD. 
+                                <li>Destaque de lacunas não impugnadas e impacto para réplica.</li>
+                                <li>Varredura bidirecional automática entre a Petição Inicial e a Contestação.</li>
+                                <li>Filtros por status processual e por eixo (Preliminares, Mérito, Fatos e Provas).</li>
+                                <li>Calibragem histórica por tema quando há julgados suficientes no acervo.</li>
                             </ul>
                         </div>
                     </div>
@@ -379,61 +495,68 @@
             </div>
         </section>
 
-        <!-- Seção 3: Confiança jurídica e conforto entre gerações -->
-        <section id="lp-confianca" class="lp-section lp-reveal">
+        <!-- Seção 3: Confiança jurídica e LGPD (Bloco Escuro Invertido Top-Arc 64px) -->
+        <section id="lp-confianca" class="lp-section lp-section-inverted lp-reveal">
             <div class="lp-container">
                 <div class="lp-section-header">
-                    <span class="lp-section-eyebrow">Segurança jurídica</span>
-                    <h2 class="lp-section-title">Solidez para o advogado experiente, agilidade para a nova geração</h2>
+                    <h2 class="lp-section-title">Solidez técnica para decisões críticas.</h2>
                     <p class="lp-section-desc">
-                        Projetado para unir a previsibilidade documental que o contencioso exige à fluidez de uma ferramenta web moderna.
+                        Cada camada do sistema foi projetada para preservar sigilo documental, rastreabilidade de fontes e operação resiliente mesmo sem APIs externas.
                     </p>
                 </div>
 
                 <div class="lp-trust-grid">
                     <article class="lp-trust-card">
+                        <span class="lp-trust-num">Sigilo</span>
+                        <h3>Barreira LGPD antes de qualquer IA</h3>
+                        <p>CPFs, RGs, e-mails, telefones, endereços e nomes completos de pessoas físicas são mascarados localmente antes de persistir no banco ou consultar modelos externos.</p>
+                    </article>
+                    <article class="lp-trust-card">
+                        <span class="lp-trust-num">Auditoria</span>
                         <h3>Transparência sem caixa-preta</h3>
-                        <p>Todo indicador informa o número exato de julgados considerados e leva diretamente às decisões que originaram o cálculo.</p>
+                        <p>Todo indicador informa o número exato de julgados considerados, separa casos em análise e leva diretamente às decisões que originaram o cálculo.</p>
                     </article>
                     <article class="lp-trust-card">
-                        <h3>Vocabulário jurídico real</h3>
-                        <p>Rótulos diretos — Número CNJ, Órgão Julgador, Magistrado, Ementa — e tipografia pensada para leitura prolongada sem fadiga visual.</p>
+                        <span class="lp-trust-num">Lastro CNJ</span>
+                        <h3>Lastro real via DataJud (CNJ)</h3>
+                        <p>Consulta integrada ao índice público do CNJ com validação de dígito verificador. Quando o tribunal está indisponível, o sistema informa sem inventar dados.</p>
                     </article>
                     <article class="lp-trust-card">
-                        <h3>Sigilo documental integrado</h3>
-                        <p>Nomes completos, CPFs, RGs e contatos de pessoas físicas são ocultados localmente antes da indexação ou análise.</p>
+                        <span class="lp-trust-num">Contingência</span>
+                        <h3>Acervo privado e fallback local</h3>
+                        <p>Cada advogado ou membro de equipe jurídica mantém sua base isolada por autenticação, com motor determinístico local (`TF-IDF` + `BM25`) como contingência automática.</p>
                     </article>
-                    <article class="lp-trust-card">
-                        <h3>Acervo isolado por OAB</h3>
-                        <p>Cada advogado mantém sua base privada protegida por autenticação, com cadastro próprio de julgados e relatórios em PDF.</p>
-                    </article>
+                </div>
+
+                <div class="lp-beta-notice" role="note">
+                    <span class="lp-beta-dot" aria-hidden="true"></span>
+                    <span><strong class="lp-beta-tag-inline">Validação</strong> Os dados exibidos e estimativas estatísticas servem como apoio analítico e não substituem a conferência do inteiro teor nos autos oficiais.</span>
                 </div>
             </div>
         </section>
 
         <!-- Seção 4: Planos transparentes -->
-        <section id="lp-planos" class="lp-section lp-section-alt lp-reveal">
+        <section id="lp-planos" class="lp-section lp-reveal">
             <div class="lp-container">
                 <div class="lp-section-header">
-                    <span class="lp-section-eyebrow">Planos</span>
-                    <h2 class="lp-section-title">Comece gratuitamente e evolua no ritmo do seu escritório</h2>
+                    <h2 class="lp-section-title">Comece grátis. Escale no seu ritmo.</h2>
                     <p class="lp-section-desc">
-                        Crie sua conta em menos de um minuto informando sua inscrição na OAB.
+                        Crie sua conta gratuita para testar os fluxos com advogados, estagiários e equipe interna.
                     </p>
                 </div>
 
                 <div class="lp-plans-grid">
                     <article class="lp-plan-card">
                         <div class="lp-plan-head">
-                            <h3>Plano Gratuito (FREE)</h3>
+                            <h3>Plano Gratuito</h3>
                             <strong class="lp-plan-price">R$ 0</strong>
                         </div>
-                        <p class="lp-plan-subtitle">Ideal para experimentar a pesquisa, jurimetria e análise de petições.</p>
+                        <p class="lp-plan-subtitle">Ideal para experimentar a pesquisa, jurimetria, comparador e análise de petições.</p>
                         <ul class="lp-plan-list">
                             <li>Até 3 análises de petições em PDF</li>
                             <li>Pesquisa jurisprudencial e consulta ao DataJud (CNJ)</li>
                             <li>Painel de análise jurimétrica com filtros dinâmicos</li>
-                            <li>Cadastro manual de julgados do escritório</li>
+                            <li>Cadastro manual de julgados com prévia LGPD</li>
                         </ul>
                         <button type="button" id="btn-lp-plan-free" class="btn btn-secondary btn-full">
                             Criar conta gratuita
@@ -441,50 +564,184 @@
                     </article>
 
                     <article class="lp-plan-card lp-plan-card-featured">
-                        <div class="lp-plan-head">
-                            <div>
-                                <span class="lp-plan-badge">Recomendado para bancas</span>
-                                <h3>Plano Escritório (PRO)</h3>
+                        <span class="lp-plan-peek" aria-hidden="true">Recomendado para bancas</span>
+                        <div class="lp-plan-surface">
+                            <div class="lp-plan-head">
+                                <h3>Plano Escritório</h3>
+                                <strong class="lp-plan-price-tag">PRO</strong>
                             </div>
+                            <p class="lp-plan-subtitle">Uso completo sem limites para advogados, estagiários e escritórios.</p>
+                            <ul class="lp-plan-list">
+                                <li>Análises ilimitadas de petições em PDF</li>
+                                <li>Importação em lote de acervos via planilha CSV</li>
+                                <li>Tese estratégica e precedentes correlatos completos</li>
+                                <li>Exportação ilimitada de relatórios em PDF</li>
+                            </ul>
+                            <button type="button" id="btn-lp-plan-pro" class="btn btn-primary btn-full">
+                                Criar conta e conhecer o PRO
+                            </button>
                         </div>
-                        <p class="lp-plan-subtitle">Uso completo sem limites para advogados e escritórios.</p>
-                        <ul class="lp-plan-list">
-                            <li>Análises ilimitadas de petições em PDF</li>
-                            <li>Importação em lote de acervos via planilha CSV</li>
-                            <li>Tese estratégica e precedentes correlatos completos</li>
-                            <li>Exportação ilimitada de relatórios em PDF</li>
-                        </ul>
-                        <button type="button" id="btn-lp-plan-pro" class="btn btn-primary btn-full">
-                            Criar conta e conhecer o PRO
-                        </button>
                     </article>
                 </div>
 
                 <p class="lp-pricing-reassurance">
-                    Sem cartão de crédito · Acesso imediato após o cadastro · Seus processos permanecem isolados na sua conta
+                    Sem cartão de crédito · Acesso imediato após o cadastro · Base privada isolada por usuário
                 </p>
             </div>
         </section>
 
         <footer class="site-footer lp-footer">
-            <div class="site-footer-inner">
-                <div class="footer-brand-col">
-                    <img
-                        src="/assets/jurivision-logo.svg"
-                        alt="JuriVision"
-                        width="433"
-                        height="123"
-                        class="brand-logo-img brand-logo-inverted"
-                    >
-                    <span class="footer-note">Pesquisa Jurisprudencial e Jurimetria · Integração DataJud (CNJ)</span>
+            <div class="lp-footer-inner">
+                <div class="lp-footer-top">
+                    <div class="lp-footer-brand-pane">
+                        <a href="#lp-hero" class="lp-footer-logo-link" aria-label="JuriVision — Voltar ao topo">
+                            <svg class="lp-footer-mark" viewBox="0 0 65 70" width="65" height="70" fill="none" aria-hidden="true" focusable="false">
+                                <path d="M42.7826 21H23.2174C23.0973 21 23 21.0954 23 21.2131V22.2786C23 22.3963 23.0973 22.4917 23.2174 22.4917H42.7826C42.9027 22.4917 43 22.3963 43 22.2786V21.2131C43 21.0954 42.9027 21 42.7826 21Z" fill="currentColor"/>
+                                <path d="M40.1739 22.4917H25.8261V23.7703H40.1739V22.4917Z" fill="currentColor"/>
+                                <path d="M40.0652 23.7703H25.9348C25.2744 23.7703 24.7391 24.295 24.7391 24.9423C24.7391 25.5896 25.2744 26.1144 25.9348 26.1144H40.0652C40.7256 26.1144 41.2609 25.5896 41.2609 24.9423C41.2609 24.295 40.7256 23.7703 40.0652 23.7703Z" fill="currentColor"/>
+                                <path d="M39.087 26.5406H26.913C26.5529 26.5406 26.2609 26.8268 26.2609 27.1799C26.2609 27.5329 26.5529 27.8191 26.913 27.8191H39.087C39.4471 27.8191 39.7391 27.5329 39.7391 27.1799C39.7391 26.8268 39.4471 26.5406 39.087 26.5406Z" fill="currentColor"/>
+                                <path d="M27 27H39V63H27V27ZM29.125 30.018C29.125 29.8464 29.204 29.682 29.3447 29.5607C29.4853 29.4394 29.6761 29.3713 29.875 29.3713C30.0739 29.3713 30.2647 29.4394 30.4053 29.5607C30.546 29.682 30.625 29.8464 30.625 30.018V59.982C30.625 60.1536 30.546 60.318 30.4053 60.4393C30.2647 60.5606 30.0739 60.6287 29.875 60.6287C29.6761 60.6287 29.4853 60.5606 29.3447 60.4393C29.204 60.318 29.125 60.1536 29.125 59.982V30.018ZM32.25 30.018C32.25 29.8464 32.329 29.682 32.4697 29.5607C32.6103 29.4394 32.8011 29.3713 33 29.3713C33.1989 29.3713 33.3897 29.4394 33.5303 29.5607C33.671 29.682 33.75 29.8464 33.75 30.018V59.982C33.75 60.1536 33.671 60.318 33.5303 60.4393C33.3897 60.5606 33.1989 60.6287 33 60.6287C32.8011 60.6287 32.6103 60.5606 32.4697 60.4393C32.329 60.318 32.25 60.1536 32.25 59.982V30.018ZM35.375 30.018C35.375 29.8464 35.454 29.682 35.5947 29.5607C35.7353 29.4394 35.9261 29.3713 36.125 29.3713C36.3239 29.3713 36.5147 29.4394 36.6553 29.5607C36.796 29.682 36.875 29.8464 36.875 30.018V59.982C36.875 60.1536 36.796 60.318 36.6553 60.4393C36.5147 60.5606 36.3239 60.6287 36.125 60.6287C35.9261 60.6287 35.7353 60.5606 35.5947 60.4393C35.454 60.318 35.375 60.1536 35.375 59.982V30.018Z" fill-rule="evenodd" clip-rule="evenodd" fill="currentColor"/>
+                                <path d="M42.7826 67.8817H23.2174C23.0973 67.8817 23 67.9771 23 68.0948V69.1603C23 69.278 23.0973 69.3734 23.2174 69.3734H42.7826C42.9027 69.3734 43 69.278 43 69.1603V68.0948C43 67.9771 42.9027 67.8817 42.7826 67.8817Z" fill="currentColor"/>
+                                <path d="M40.1739 66.6031H25.8261V67.8817H40.1739V66.6031Z" fill="currentColor"/>
+                                <path d="M40.0652 64.259H25.9348C25.2744 64.259 24.7391 64.7838 24.7391 65.4311C24.7391 66.0784 25.2744 66.6031 25.9348 66.6031H40.0652C40.7256 66.6031 41.2609 66.0784 41.2609 65.4311C41.2609 64.7838 40.7256 64.259 40.0652 64.259Z" fill="currentColor"/>
+                                <path d="M39.087 62.5542H26.913C26.5529 62.5542 26.2609 62.8405 26.2609 63.1935C26.2609 63.5466 26.5529 63.8328 26.913 63.8328H39.087C39.4471 63.8328 39.7391 63.5466 39.7391 63.1935C39.7391 62.8405 39.4471 62.5542 39.087 62.5542Z" fill="currentColor"/>
+                                <circle cx="33" cy="12" r="6" fill="currentColor"/>
+                                <circle cx="10" cy="20" r="6" fill="currentColor"/>
+                                <circle cx="55" cy="6" r="6" fill="currentColor"/>
+                                <path d="M64.7826 15H45.2174C45.0973 15 45 15.109 45 15.2435V16.4612C45 16.5958 45.0973 16.7048 45.2174 16.7048H64.7826C64.9027 16.7048 65 16.5958 65 16.4612V15.2435C65 15.109 64.9027 15 64.7826 15Z" fill="currentColor"/>
+                                <path d="M62.1739 16.7048H47.8261V18.166H62.1739V16.7048Z" fill="currentColor"/>
+                                <path d="M62.0652 18.166H47.9348C47.2744 18.166 46.7391 18.7657 46.7391 19.5055C46.7391 20.2453 47.2744 20.845 47.9348 20.845H62.0652C62.7256 20.845 63.2609 20.2453 63.2609 19.5055C63.2609 18.7657 62.7256 18.166 62.0652 18.166Z" fill="currentColor"/>
+                                <path d="M61.087 21.3321H48.913C48.5529 21.3321 48.2609 21.6592 48.2609 22.0627C48.2609 22.4662 48.5529 22.7933 48.913 22.7933H61.087C61.4471 22.7933 61.7391 22.4662 61.7391 22.0627C61.7391 21.6592 61.4471 21.3321 61.087 21.3321Z" fill="currentColor"/>
+                                <path d="M49 22H61V63H49V22ZM51.125 25.4371C51.125 25.2418 51.204 25.0544 51.3447 24.9163C51.4853 24.7782 51.6761 24.7006 51.875 24.7006C52.0739 24.7006 52.2647 24.7782 52.4053 24.9163C52.546 25.0544 52.625 25.2418 52.625 25.4371V59.5629C52.625 59.7582 52.546 59.9456 52.4053 60.0837C52.2647 60.2218 52.0739 60.2994 51.875 60.2994C51.6761 60.2994 51.4853 60.2218 51.3447 60.0837C51.204 59.9456 51.125 59.7582 51.125 59.5629V25.4371ZM54.25 25.4371C54.25 25.2418 54.329 25.0544 54.4697 24.9163C54.6103 24.7782 54.8011 24.7006 55 24.7006C55.1989 24.7006 55.3897 24.7782 55.5303 24.9163C55.671 25.0544 55.75 25.2418 55.75 25.4371V59.5629C55.75 59.7582 55.671 59.9456 55.5303 60.0837C55.3897 60.2218 55.1989 60.2994 55 60.2994C54.8011 60.2994 54.6103 60.2218 54.4697 60.0837C54.329 59.9456 54.25 59.7582 54.25 59.5629V25.4371ZM57.375 25.4371C57.375 25.2418 57.454 25.0544 57.5947 24.9163C57.7353 24.7782 57.9261 24.7006 58.125 24.7006C58.3239 24.7006 58.5147 24.7782 58.6553 24.9163C58.796 25.0544 58.875 25.2418 58.875 25.4371V59.5629C58.875 59.7582 58.796 59.9456 58.6553 60.0837C58.5147 60.2218 58.3239 60.2994 58.125 60.2994C57.9261 60.2994 57.7353 60.2218 57.5947 60.0837C57.454 59.9456 57.375 59.7582 57.375 59.5629V25.4371Z" fill-rule="evenodd" clip-rule="evenodd" fill="currentColor"/>
+                                <path d="M64.7826 67.8817H45.2174C45.0973 67.8817 45 67.9771 45 68.0948V69.1603C45 69.278 45.0973 69.3734 45.2174 69.3734H64.7826C64.9027 69.3734 65 69.278 65 69.1603V68.0948C65 67.9771 64.9027 67.8817 64.7826 67.8817Z" fill="currentColor"/>
+                                <path d="M62.1739 66.6031H47.8261V67.8817H62.1739V66.6031Z" fill="currentColor"/>
+                                <path d="M62.0652 64.259H47.9348C47.2744 64.259 46.7391 64.7838 46.7391 65.4311C46.7391 66.0784 47.2744 66.6031 47.9348 66.6031H62.0652C62.7256 66.6031 63.2609 66.0784 63.2609 65.4311C63.2609 64.7838 62.7256 64.259 62.0652 64.259Z" fill="currentColor"/>
+                                <path d="M61.087 62.5542H48.913C48.5529 62.5542 48.2609 62.8405 48.2609 63.1935C48.2609 63.5466 48.5529 63.8328 48.913 63.8328H61.087C61.4471 63.8328 61.7391 63.5466 61.7391 63.1935C61.7391 62.8405 61.4471 62.5542 61.087 62.5542Z" fill="currentColor"/>
+                                <path d="M19.7826 28H0.217391C0.0973294 28 0 28.0954 0 28.2131V29.2786C0 29.3963 0.0973294 29.4917 0.217391 29.4917H19.7826C19.9027 29.4917 20 29.3963 20 29.2786V28.2131C20 28.0954 19.9027 28 19.7826 28Z" fill="currentColor"/>
+                                <path d="M17.1739 29.4917H2.82608V30.7703H17.1739V29.4917Z" fill="currentColor"/>
+                                <path d="M17.0652 30.7703H2.93479C2.27445 30.7703 1.73914 31.295 1.73914 31.9423C1.73914 32.5896 2.27445 33.1144 2.93479 33.1144H17.0652C17.7256 33.1144 18.2609 32.5896 18.2609 31.9423C18.2609 31.295 17.7256 30.7703 17.0652 30.7703Z" fill="currentColor"/>
+                                <path d="M16.087 33.5406H3.91304C3.55285 33.5406 3.26086 33.8268 3.26086 34.1799C3.26086 34.5329 3.55285 34.8191 3.91304 34.8191H16.087C16.4471 34.8191 16.7391 34.5329 16.7391 34.1799C16.7391 33.8268 16.4471 33.5406 16.087 33.5406Z" fill="currentColor"/>
+                                <path d="M4 34H16V63H4V34ZM6.125 38.2635C6.125 38.1348 6.20402 38.0115 6.34467 37.9205C6.48532 37.8295 6.67609 37.7784 6.875 37.7784C7.07391 37.7784 7.26468 37.8295 7.40533 37.9205C7.54598 38.0115 7.625 38.1348 7.625 38.2635V60.7365C7.625 60.8652 7.54598 60.9885 7.40533 61.0795C7.26468 61.1705 7.07391 61.2216 6.875 61.2216C6.67609 61.2216 6.48532 61.1705 6.34467 61.0795C6.20402 60.9885 6.125 60.8652 6.125 60.7365V38.2635ZM9.25 38.2635C9.25 38.1348 9.32902 38.0115 9.46967 37.9205C9.61032 37.8295 9.80109 37.7784 10 37.7784C10.1989 37.7784 10.3897 37.8295 10.5303 37.9205C10.671 38.0115 10.75 38.1348 10.75 38.2635V60.7365C10.75 60.8652 10.671 60.9885 10.5303 61.0795C10.3897 61.1705 10.1989 61.2216 10 61.2216C9.80109 61.2216 9.61032 61.1705 9.46967 61.0795C9.32902 60.9885 9.25 60.8652 9.25 60.7365V38.2635ZM12.375 38.2635C12.375 38.1348 12.454 38.0115 12.5947 37.9205C12.7353 37.8295 12.9261 37.7784 13.125 37.7784C13.3239 37.7784 13.5147 37.8295 13.6553 37.9205C13.796 38.0115 13.875 38.1348 13.875 38.2635V60.7365C13.875 60.8652 13.796 60.9885 13.6553 61.0795C13.5147 61.1705 13.3239 61.2216 13.125 61.2216C12.9261 61.2216 12.7353 61.1705 12.5947 61.0795C12.454 60.9885 12.375 60.8652 12.375 60.7365V38.2635Z" fill-rule="evenodd" clip-rule="evenodd" fill="currentColor"/>
+                                <path d="M19.7826 67.8817H0.217391C0.0973294 67.8817 0 67.9771 0 68.0948V69.1603C0 69.278 0.0973294 69.3734 0.217391 69.3734H19.7826C19.9027 69.3734 20 69.278 20 69.1603V68.0948C20 67.9771 19.9027 67.8817 19.7826 67.8817Z" fill="currentColor"/>
+                                <path d="M17.1739 66.6031H2.82608V67.8817H17.1739V66.6031Z" fill="currentColor"/>
+                                <path d="M17.0652 64.259H2.93479C2.27445 64.259 1.73914 64.7838 1.73914 65.4311C1.73914 66.0784 2.27445 66.6031 2.93479 66.6031H17.0652C17.7256 66.6031 18.2609 66.0784 18.2609 65.4311C18.2609 64.7838 17.7256 64.259 17.0652 64.259Z" fill="currentColor"/>
+                                <path d="M16.087 62.5542H3.91304C3.55285 62.5542 3.26086 62.8405 3.26086 63.1935C3.26086 63.5466 3.55285 63.8328 3.91304 63.8328H16.087C16.4471 63.8328 16.7391 63.5466 16.7391 63.1935C16.7391 62.8405 16.4471 62.5542 16.087 62.5542Z" fill="currentColor"/>
+                            </svg>
+                            <img
+                                src="/assets/jurivision-logo.svg"
+                                alt="JuriVision"
+                                width="433"
+                                height="123"
+                                class="brand-logo-img brand-logo-inverted lp-footer-logo"
+                            >
+                        </a>
+
+                        <div class="lp-footer-contact">
+                            <p>Tem dúvidas ou quer conversar?</p>
+                            <p>Escreva para nós → <a href="mailto:contato@jurivision.com.br" class="lp-footer-email">contato@jurivision.com.br</a></p>
+                        </div>
+
+                        <div class="lp-footer-cta-block">
+                            <span class="lp-footer-pill-kicker">Acesso à plataforma</span>
+                            <button type="button" id="btn-lp-footer-explore" class="lp-footer-pill-btn">
+                                <svg class="lp-footer-pill-mark" width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true" focusable="false">
+                                    <rect x="1.5" y="1.5" width="6" height="6" rx="1.8" fill="#D1FFCA"/>
+                                    <rect x="10.5" y="1.5" width="6" height="6" rx="1.8" fill="#FFF100"/>
+                                    <rect x="1.5" y="10.5" width="6" height="6" rx="1.8" fill="#FFFFFF"/>
+                                    <rect x="10.5" y="10.5" width="6" height="6" rx="1.8" fill="#D1FFCA"/>
+                                </svg>
+                                <span>Explorar demonstração na plataforma</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="lp-footer-columns" aria-label="Navegação completa do rodapé">
+                        <div class="lp-footer-col">
+                            <h3 class="lp-footer-col-title">Plataforma</h3>
+                            <ul class="lp-footer-col-list">
+                                <li><a href="#lp-demonstracao" class="lp-footer-col-link" data-lp-footer-demo="historico">Pesquisa Jurisprudencial</a></li>
+                                <li><a href="#lp-demonstracao" class="lp-footer-col-link" data-lp-footer-demo="dashboard">Análise Jurimétrica</a></li>
+                                <li><a href="#lp-demonstracao" class="lp-footer-col-link" data-lp-footer-demo="upload">Análise de Petição</a></li>
+                                <li><a href="#lp-demonstracao" class="lp-footer-col-link" data-lp-footer-demo="comparador">Comparador de Peças</a></li>
+                            </ul>
+                        </div>
+
+                        <div class="lp-footer-col">
+                            <h3 class="lp-footer-col-title">Casos de Uso</h3>
+                            <ul class="lp-footer-col-list">
+                                <li><a href="#lp-objetivo" class="lp-footer-col-link">Pesquisa no DataJud (CNJ)</a></li>
+                                <li><a href="#lp-objetivo" class="lp-footer-col-link">Perfil de Magistrados</a></li>
+                                <li><a href="#lp-objetivo" class="lp-footer-col-link">Triagem de Petições PDF</a></li>
+                                <li><a href="#lp-demonstracao" class="lp-footer-col-link" data-lp-footer-demo="comparador">Saneamento (CPC Art. 357)</a></li>
+                            </ul>
+                        </div>
+
+                        <div class="lp-footer-col">
+                            <h3 class="lp-footer-col-title">Recursos</h3>
+                            <ul class="lp-footer-col-list">
+                                <li><a href="#lp-objetivo" class="lp-footer-col-link">Por onde começar</a></li>
+                                <li><a href="#lp-demonstracao" class="lp-footer-col-link">A plataforma na prática</a></li>
+                                <li><a href="#lp-planos" class="lp-footer-col-link">Planos e Acesso</a></li>
+                                <li><button type="button" class="lp-footer-col-link" data-footer-action="methodology">Metodologia e Dados</button></li>
+                            </ul>
+                        </div>
+
+                        <div class="lp-footer-col">
+                            <h3 class="lp-footer-col-title">Segurança e Produto</h3>
+                            <ul class="lp-footer-col-list">
+                                <li><a href="#lp-confianca" class="lp-footer-col-link">Barreira LGPD Local</a></li>
+                                <li><a href="#lp-confianca" class="lp-footer-col-link">Lastro Real DataJud (CNJ)</a></li>
+                                <li><a href="#lp-confianca" class="lp-footer-col-link">Acervo Privado e Fallback</a></li>
+                                <li><button type="button" class="lp-footer-col-link" data-footer-action="methodology">Central de Privacidade</button></li>
+                            </ul>
+                        </div>
+                    </div>
                 </div>
 
-                <nav class="footer-nav-links" aria-label="Navegação do rodapé">
-                    <a href="#lp-objetivo" class="footer-link-btn">Por onde começar</a>
-                    <a href="#lp-demonstracao" class="footer-link-btn">A plataforma</a>
-                    <a href="#lp-planos" class="footer-link-btn">Planos</a>
-                    <button type="button" class="footer-link-btn" data-footer-action="methodology">Sobre os dados e privacidade</button>
-                </nav>
+                <div class="lp-footer-bottom">
+                    <div class="lp-footer-meta-left">
+                        <a href="#lp-hero" class="lp-footer-top-btn">
+                            <span class="lp-footer-top-icon" aria-hidden="true">↑</span>
+                            <span>Voltar ao topo</span>
+                        </a>
+                        <p class="lp-footer-copy">JuriVision © 2026 | Todos os direitos reservados</p>
+                    </div>
+
+                    <div class="lp-footer-origin">
+                        <span>JuriVision Tecnologia Jurídica</span>
+                        <span>Ambiente de Validação (Beta)</span>
+                        <span>Integração DataJud · CNJ — Brasil</span>
+                    </div>
+
+                    <div class="lp-footer-social" aria-label="Atalhos institucionais">
+                        <a href="mailto:contato@jurivision.com.br" class="lp-footer-icon-btn" aria-label="Contato por e-mail">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                                <rect x="3" y="5" width="18" height="14" rx="2"/>
+                                <path d="M3 7l9 6 9-6"/>
+                            </svg>
+                        </a>
+                        <button type="button" class="lp-footer-icon-btn" data-footer-action="methodology" aria-label="Sobre os dados e privacidade">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                                <path d="M12 3l7 3v6c0 4.5-3 7.8-7 9-4-1.2-7-4.5-7-9V6l7-3z"/>
+                                <path d="M9.5 12l1.8 1.8L15 10"/>
+                            </svg>
+                        </button>
+                        <a href="#lp-planos" class="lp-footer-icon-btn" aria-label="Planos e acesso">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                                <rect x="3" y="3" width="7" height="7" rx="1.5"/>
+                                <rect x="14" y="3" width="7" height="7" rx="1.5"/>
+                                <rect x="3" y="14" width="7" height="7" rx="1.5"/>
+                                <rect x="14" y="14" width="7" height="7" rx="1.5"/>
+                            </svg>
+                        </a>
+                    </div>
+
+                    <div class="lp-footer-legal">
+                        <button type="button" class="lp-footer-legal-link" data-footer-action="methodology">Sobre os dados e privacidade</button>
+                        <a href="#lp-confianca" class="lp-footer-legal-link">LGPD e Segurança</a>
+                        <button type="button" class="lp-footer-legal-link" data-footer-action="methodology">Termos do Ambiente Beta</button>
+                    </div>
+                </div>
             </div>
         </footer>
     </div>
@@ -1890,6 +2147,25 @@
             </button>
             <button type="button" id="btn-switch-to-register" class="btn btn-secondary">Criar conta</button>
         </form>
+        <form id="demo-access-form" class="modal-body">
+            <div class="field-group">
+                <label for="demo-invite-code" class="field-label">É convidado da demonstração? Digite o código da reunião</label>
+                <input
+                    id="demo-invite-code"
+                    name="codigo_convite"
+                    type="text"
+                    autocomplete="off"
+                    required
+                    maxlength="100"
+                    placeholder="Código de acesso da reunião"
+                    class="control-input"
+                >
+            </div>
+            <p id="demo-access-feedback" role="status" class="account-feedback"></p>
+            <button type="submit" id="btn-demo-access" class="btn btn-secondary">
+                Entrar como convidado (PRO)
+            </button>
+        </form>
         <form id="register-form" class="modal-body" method="post" hidden>
             <div class="field-group">
                 <label for="reg-nome" class="field-label">Nome completo</label>
@@ -1902,10 +2178,15 @@
                     required maxlength="150">
             </div>
             <div class="field-group">
-                <label for="reg-oab" class="field-label">Número da OAB</label>
+                <label for="reg-oab" class="field-label">Número da OAB (opcional)</label>
                 <input id="reg-oab" name="numero_oab" class="control-input" type="text" autocapitalize="characters"
-                    spellcheck="false" required maxlength="50" aria-describedby="reg-oab-help">
-                <small id="reg-oab-help" class="account-hint">Use o formato número/UF, como 54321/AL.</small>
+                    spellcheck="false" maxlength="50" aria-describedby="reg-oab-help">
+                <small id="reg-oab-help" class="account-hint">Opcional para estudantes e estagiários. Para advogados: número/UF, como 54321/AL.</small>
+            </div>
+            <div class="field-group">
+                <label for="reg-codigo-convite" class="field-label">Código de convite da demonstração</label>
+                <input id="reg-codigo-convite" name="codigo_convite" class="control-input" type="text"
+                    autocomplete="off" maxlength="100" placeholder="Código fornecido na reunião">
             </div>
             <div class="field-group">
                 <label for="reg-senha" class="field-label">Senha</label>

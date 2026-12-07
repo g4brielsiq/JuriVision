@@ -16,16 +16,23 @@ from pydantic import BaseModel, Field, field_validator
 # 8.1 Autenticação (RF-01)
 # ==============================================================================
 class LoginRequest(BaseModel):
-    email: str = Field(..., examples=["advogado@escritorio.com"])
-    senha: str = Field(..., min_length=4, examples=["senhaSegura123"])
+    email: str = Field(..., max_length=150, examples=["advogado@escritorio.com"])
+    senha: str = Field(..., min_length=4, max_length=128, examples=["senhaSegura123"])
+
+
+class DemoAccessRequest(BaseModel):
+    codigo_convite: str = Field(..., min_length=1, max_length=100, examples=["UFAL-DIREITO-2026"])
+    nome: Optional[str] = Field(default=None, max_length=120, examples=["Convidado Demonstração"])
+
 
 class RegisterRequest(BaseModel):
     nome: str = Field(min_length=2, max_length=150, examples=["Ana Pereira"])
     email: str = Field(max_length=150, examples=["ana@escritorio.com"])
     senha: str = Field(min_length=8, max_length=128, repr=False)
-    numero_oab: str = Field(max_length=50, examples=["54321/AL"])
+    numero_oab: Optional[str] = Field(default=None, max_length=50, examples=["54321/AL"])
+    codigo_convite: Optional[str] = Field(default=None, max_length=100)
 
-    @field_validator("nome", "email", mode="before")
+    @field_validator("nome", "email", "codigo_convite", mode="before")
     @classmethod
     def aparar_espacos(cls, value):
         return value.strip() if isinstance(value, str) else value
@@ -59,14 +66,28 @@ class RegisterRequest(BaseModel):
             raise ValueError("Informe uma senha com pelo menos 8 caracteres.")
         return value
 
-    @field_validator("numero_oab")
+    @field_validator("numero_oab", mode="before")
     @classmethod
-    def normalizar_oab(cls, value: str) -> str:
-        inscricao = re.fullmatch(r"([0-9]+) */ *([a-zA-Z]{2})", value.strip())
+    def normalizar_oab(cls, value: Optional[str]) -> Optional[str]:
+        if value is None:
+            return None
+        cleaned = value.strip()
+        if not cleaned:
+            return None
+        if cleaned.lower() in (
+            "estudante",
+            "estagiario",
+            "estagiário",
+            "sem oab",
+            "nao informado",
+            "não informado",
+        ):
+            return None
+        inscricao = re.fullmatch(r"([0-9]+(?:-[A-Za-z])?) */ *([a-zA-Z]{2})", cleaned)
         ufs = "AC AL AP AM BA CE DF ES GO MA MT MS MG PA PB PR PE PI RJ RN RS RO RR SC SP SE TO".split()
         if not inscricao or inscricao[2].upper() not in ufs:
-            raise ValueError("Informe a OAB no formato número/UF, como 54321/AL.")
-        return f"{inscricao[1]}/{inscricao[2].upper()}"
+            raise ValueError("Informe a OAB no formato número/UF (ex: 54321/AL) ou deixe vazio se estudante/estagiário.")
+        return f"{inscricao[1].upper()}/{inscricao[2].upper()}"
 
 
 class UsuarioProfileSchema(BaseModel):
@@ -281,7 +302,7 @@ class ProcessoDetalhesResponse(ProcessoUploadResponse):
 class ProcessoAnonimizacaoRequest(BaseModel):
     autor: str = Field(default="", max_length=200)
     reu: str = Field(default="", max_length=200)
-    resumo: str = ""
+    resumo: str = Field(default="", max_length=20000)
 
 
 class ProcessoAnonimizacaoResponse(BaseModel):
@@ -310,7 +331,7 @@ class ProcessoCadastroRequest(BaseModel):
     )
     autor: str = Field(..., min_length=2, max_length=200, examples=["Maria Aparecida Santos"])
     reu: str = Field(..., min_length=2, max_length=200, examples=["Banco do Brasil S.A."])
-    resumo: str = Field(..., min_length=10, description="Ementa ou síntese dos fatos (será higienizada)")
+    resumo: str = Field(..., min_length=10, max_length=20000, description="Ementa ou síntese dos fatos (será higienizada)")
     resultado: ResultadoProcesso = Field(default="Em Analise")
     data_julgamento: Optional[date] = Field(default=None, examples=["2025-08-15"])
 
